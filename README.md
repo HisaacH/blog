@@ -7,43 +7,34 @@ modules:
   - Footer
 bannerBrand:
   bgImage: '/bg.svg'
-  title: vuepress-reco
-  description: 一款简洁的 vuepress 博客 & 文档 主题。
-  tagline: vuepress-theme-reco 2.0 继续坚持简洁的风格，所有功能开箱即用，首页模块化组装，使用 tailwindcss 书写样式，将 Vite 作为默认编译器。你只需要负责内容创作，其他请交给我。
+  title: 打东边来了个癞蛤蟆
+  description: 我是一个躺在桌子上的橡皮
+  tagline: 记录一些生活的日常，喜欢的不喜欢的，通通记下来。
   buttons:
     - { text: Guide, link: '/docs/guide/introduce' }
     - { text: Default Style, link: '/docs/style-default-api/introduce', type: 'plain' }
   socialLinks:
-    - { icon: 'LogoGithub', link: 'https://github.com/vuepress-reco/vuepress-theme-reco' }
+    - { icon: 'LogoGithub', link: 'https://hisaach.github.io/blog/' }
 blog:
   socialLinks:
-    - { icon: 'LogoGithub', link: 'https://github.com/recoluan' }
+    - { icon: 'LogoGithub', link: 'https://hisaach.github.io/blog/' }
 isShowTitleInHome: true
 actionText: About
 actionLink: /views/other/about
 ---
 
-## 快速开始
+## 你在看什么
 
-**npx**
+**还看？**
 
-```bash
-# 初始化，并选择 2.x
-npx @vuepress-reco/theme-cli init
-```
 
-**npm**
 
-```bash
-# 初始化，并选择 2.x
-npm install @vuepress-reco/theme-cli@1.0.7 -g
-theme-cli init
-```
 
-**yarn**
 
-```bash
-# 初始化，并选择 2.x
-yarn global add @vuepress-reco/theme-cli@1.0.7
-theme-cli init
-```
+
+
+
+还看就没有了
+
+end
+end

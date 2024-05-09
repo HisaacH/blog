@@ -6,8 +6,8 @@ import { webpackBundler } from '@vuepress/bundler-webpack'
 export default defineUserConfig({
   title: "塔嘛腰里别着个喇嘛",
   description: "塔嘛腰里别着个喇嘛",
-  bundler: viteBundler(),
-  // bundler: webpackBundler(),
+  //bundler: viteBundler(),
+  bundler: webpackBundler(),
   theme: recoTheme({
     style: "@vuepress-reco/style-default",
     logo: "/ava.png",
@@ -32,12 +32,12 @@ export default defineUserConfig({
     },
     navbar: [
       { text: "Home", link: "/" },
-      { text: "Categories", link: "/categories/reco/1/" },
+      { text: "Categories", link: "/categories/other/1.html" },
       { text: "Tags", link: "/tags/tag1/1/" },
       {
         text: "Docs",
         children: [
-          { text: "vuepress-reco", link: "/docs/theme-reco/theme" },
+          { text: "Python", link: "/blogs/Python/Python基础"},
           { text: "vuepress-theme-reco", link: "/blogs/other/guide" },
         ],
       },
@@ -46,7 +46,7 @@ export default defineUserConfig({
       body: [
         {
           type: "text",
-          content: `🎉🎉🎉 reco 主题 2.x 已经接近 Beta 版本，在发布 Latest 版本之前不会再有大的更新，大家可以尽情尝鲜了，并且希望大家在 QQ 群和 GitHub 踊跃反馈使用体验，我会在第一时间响应。`,
+          content: `🎉🎉🎉 我想告诉你我是谁`,
           style: "font-size: 12px;",
         },
         {
@@ -60,9 +60,8 @@ export default defineUserConfig({
           type: "text",
           content: `
           <ul>
-            <li>QQ群1：1037296104</li>
-            <li>QQ群2：1061561395</li>
-            <li>QQ群3：962687802</li>
+            <li>我是你爸爸</li>
+            <li>我是你爸爸</li>
           </ul>`,
           style: "font-size: 12px;",
         },
