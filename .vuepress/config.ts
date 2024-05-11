@@ -4,10 +4,11 @@ import { viteBundler } from '@vuepress/bundler-vite'
 import { webpackBundler } from '@vuepress/bundler-webpack'
 
 export default defineUserConfig({
-  title: "塔嘛腰里别着个喇嘛",
-  description: "塔嘛腰里别着个喇嘛",
-  //bundler: viteBundler(),
-  bundler: webpackBundler(),
+  title: "塔嘛腰里别着个癞蛤蟆",
+  description: "塔嘛腰里别着个癞蛤蟆",
+  bundler: viteBundler(),
+  port: 80,
+  //bundler: webpackBundler(),
   theme: recoTheme({
     style: "@vuepress-reco/style-default",
     logo: "/ava.png",
