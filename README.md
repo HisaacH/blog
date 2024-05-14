@@ -7,7 +7,7 @@ modules:
   - Footer
 bannerBrand:
   bgImage: '/bg.svg'
-  title: 打东边来了个癞蛤蟆
+  title: 打东边来了个癞蛤蟆1
   description: 我是一个躺在桌子上的橡皮
   tagline: 记录一些生活的日常，喜欢的不喜欢的，通通记下来。
   buttons:

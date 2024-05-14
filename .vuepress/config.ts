@@ -5,7 +5,7 @@ import { webpackBundler } from '@vuepress/bundler-webpack'
 
 export default defineUserConfig({
   title: "司南指北",
-  description: "塔嘛腰里别着个癞蛤蟆",
+  description: "塔嘛腰里别着个癞蛤蟆1",
   //bundler: viteBundler(),
   port: 8080,
   bundler: webpackBundler(),
@@ -17,6 +17,7 @@ export default defineUserConfig({
     docsRepo: "https://github.com/vuepress-reco/vuepress-theme-reco-next",
     docsBranch: "main",
     docsDir: "example",
+    // primaryColor: '#ea4d50',
     lastUpdatedText: "",
     // series 为原 sidebar
     series: {
