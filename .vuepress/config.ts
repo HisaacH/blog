@@ -4,7 +4,7 @@ import { viteBundler } from '@vuepress/bundler-vite'
 import { webpackBundler } from '@vuepress/bundler-webpack'
 
 export default defineUserConfig({
-  title: "塔嘛腰里别着个癞蛤蟆",
+  title: "司南指北",
   description: "塔嘛腰里别着个癞蛤蟆",
   bundler: viteBundler(),
   port: 80,
@@ -55,45 +55,45 @@ export default defineUserConfig({
         },
         {
           type: "title",
-          content: "QQ 群",
+          content: "Connect",
         },
         {
           type: "text",
           content: `
           <ul>
-            <li>我是你爸爸</li>
-            <li>我是你爸爸</li>
+            <li>我是列表一号</li>
+            <li>我是列表二号</li>
           </ul>`,
           style: "font-size: 12px;",
         },
         {
           type: "hr",
         },
-        {
-          type: "title",
-          content: "GitHub",
-        },
+        // {
+        //   type: "title",
+        //   content: "GitHub",
+        // },
         {
           type: "text",
           content: `
           <ul>
-            <li><a href="https://github.com/vuepress-reco/vuepress-theme-reco-next/issues">Issues<a/></li>
-            <li><a href="https://github.com/vuepress-reco/vuepress-theme-reco-next/discussions/1">Discussions<a/></li>
+            <li><a href="www.baidu.com">connect<a/></li>
+            <li><a href="www.baidu.com">列表2<a/></li>
           </ul>`,
           style: "font-size: 12px;",
         },
         {
           type: "hr",
         },
-        {
-          type: "buttongroup",
-          children: [
-            {
-              text: "打赏",
-              link: "/docs/others/donate.html",
-            },
-          ],
-        },
+        // {
+        //   type: "buttongroup",
+        //   children: [
+        //     {
+        //       text: "打赏",
+        //       link: "/docs/others/donate.html",
+        //     },
+        //   ],
+        // },
       ],
     },
     // commentConfig: {

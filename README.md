@@ -13,11 +13,11 @@ bannerBrand:
   buttons:
     - { text: Guide, link: '/docs/guide/introduce' }
     - { text: Default Style, link: '/docs/style-default-api/introduce', type: 'plain' }
-  socialLinks:
-    - { icon: 'LogoGithub', link: 'https://hisaach.github.io/blog/' }
-blog:
-  socialLinks:
-    - { icon: 'LogoGithub', link: 'https://hisaach.github.io/blog/' }
+  # socialLinks:
+  #   - { icon: 'LogoGithub', link: 'https://hisaach.github.io/blog/' }
+# blog:
+  # socialLinks:
+  #   - { icon: 'LogoGithub', link: 'https://hisaach.github.io/blog/' }
 isShowTitleInHome: true
 actionText: About
 actionLink: /views/other/about
