@@ -6,9 +6,9 @@ import { webpackBundler } from '@vuepress/bundler-webpack'
 export default defineUserConfig({
   title: "司南指北",
   description: "塔嘛腰里别着个癞蛤蟆",
-  bundler: viteBundler(),
-  port: 80,
-  //bundler: webpackBundler(),
+  //bundler: viteBundler(),
+  port: 8080,
+  bundler: webpackBundler(),
   theme: recoTheme({
     style: "@vuepress-reco/style-default",
     logo: "/ava.png",
