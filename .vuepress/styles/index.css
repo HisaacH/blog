@@ -1,0 +1,29 @@
+@font-face {
+  font-family: XMBold;
+  src: url(/fonts/MiSans-Bold.otf);
+  font-display: swap;
+  font-weight: lighter;
+}
+@font-face {
+  font-family: MiSans-Demibold;
+  src: url(/fonts/MiSans/otf/MiSans-Demibold.otf);
+  font-display: swap;
+  font-weight: lighter;
+}
+
+@font-face {
+  font-family: HarmonyOS_Sans_TC_Black;
+  src: url(/fonts/HarmonyOsSans/HarmonyOS_Sans_TC/HarmonyOS_Sans_TC_Black.ttf);
+  font-display: swap;
+  font-weight: lighter;
+}
+@font-face {
+  font-family: writeByHand;
+  src: url(/fonts/writeByHand.ttf);
+  font-display: swap;
+  font-weight: lighter;
+}
+
+body {
+  font-family: 'MiSans-Demibold','HarmonyOS_Sans_TC_Black'  !important;
+}

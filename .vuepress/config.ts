@@ -5,10 +5,10 @@ import { webpackBundler } from '@vuepress/bundler-webpack'
 
 export default defineUserConfig({
   title: "司南指北",
-  description: "塔嘛腰里别着个癞蛤蟆1",
-  //bundler: viteBundler(),
+  description: "塔嘛腰里别着个癞蛤蟆",
+  bundler: viteBundler(),
   port: 8080,
-  bundler: webpackBundler(),
+  // bundler: webpackBundler(),
   theme: recoTheme({
     style: "@vuepress-reco/style-default",
     logo: "/ava.png",
@@ -35,7 +35,7 @@ export default defineUserConfig({
     navbar: [
       { text: "Home", link: "/" },
       { text: "Categories", link: "/categories/other/1.html" },
-      { text: "Tags", link: "/tags/tag1/1/" },
+      { text: "Tags", link: "/tags/1/" },
       {
         text: "Docs",
         children: [
