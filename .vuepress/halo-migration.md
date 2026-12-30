@@ -1,0 +1,43 @@
+# 司南指北的 Halo 迁移
+
+新站使用 Halo 社区版、杰帕斯博客使用的 [Hao 主题](https://www.halo.run/store/apps/app-MgZJX)和 Willow Markdown 编辑器。迁移来源是当前工作区的 `blogs/` 和首页 `README.md`。博客正文、已有标题、日期、分类和标签导入 Halo，原首页文字放在「关于」页。`docs/theme-reco/` 中只有标题和日期的主题示例保留在原项目目录中。文章导入后，日常编辑和发布在 Halo 管理后台完成。旧文章地址由 Redirects 插件重定向到对应的 Halo 页面。
+
+## 本机预览
+
+从项目根目录运行 `npm start` 启动 Halo。默认绑定 `127.0.0.1:8090`，本机工作目录在 `halo/.local/instance/`，需要 Java 21 或以上版本。保留原版外观时，请另运行 `npm run serve:halo`，它在 8080 端口提供由 Halo 驱动的 VuePress 前台。直接预览工作区 Markdown 时可单独使用 `npm run dev`，该命令也使用 8080 端口。
+
+- [打开原版 VuePress 博客首页](http://127.0.0.1:8080/)
+- [打开 Halo 管理后台](http://127.0.0.1:8090/console)
+- [打开 Halo 的 Hao 主题预览](http://127.0.0.1:8090/)
+
+本机迁移创建的管理员用户名是 `isaac`，随机密码保存在权限为 `0600` 的 `halo/.local/admin-password`。可在后台个人中心修改密码。
+
+在全新的本机目录重复迁移时，先以 `HALO_LOCAL_DISABLE_BASIC_AUTH=false sh halo/start-local.sh` 启动一次，再运行 `node halo/migrate.mjs --local`。完成后以普通命令重启，恢复 Halo 默认的登录设置。迁移脚本需要 Node.js 22 或以上版本与项目已有的 npm 依赖。`node halo/migrate.mjs --check` 可以在不连接 Halo 的情况下检查来源文件。
+
+## 使用 Docker Compose
+
+在项目根目录复制 `halo/.env.example` 到 `halo/.env`，填写 `HALO_DB_PASSWORD`，然后启动 VuePress 前台、Halo 和 PostgreSQL。
+
+```sh
+docker compose --env-file halo/.env -f halo/compose.yaml up -d --build
+```
+
+默认通过 `http://127.0.0.1:8080/` 访问博客，通过 `http://127.0.0.1:8090/console` 进入后台。后台首次使用时需要初始化。端口已被本机进程占用时，可在 `halo/.env` 调整 `BLOG_PORT` 和 `HALO_PORT`。Halo 和 PostgreSQL 使用各自的 Docker 数据卷。
+
+部署到公网时，在 `halo/.env` 设置 `BLOG_ORIGIN` 和 `HALO_EXTERNAL_URL` 为各自的 HTTPS 地址，再将这两个域名分别反向代理到宿主机的博客和 Halo 端口。 [Halo 反向代理文档](https://docs.halo.run/guide/install/docker-compose#%E5%8F%8D%E5%90%91%E4%BB%A3%E7%90%86)
+
+如需从仓库导入初始文章和主题，打开正式 Halo 域名的 `/console` 完成初始化，在个人中心创建用于此次迁移的管理员个人令牌。在项目根目录执行 `sh halo/start-local.sh --download-only` 准备主题和编辑器，然后通过环境变量传入 `HALO_URL` 和 `HALO_TOKEN`，运行 `node halo/migrate.mjs`。已完成导入的文章会被跳过，后台后来修改的正文会保留。
+
+本机试用期间在 Halo 后台新增的文章保存在本机 Halo 数据库。若需要一起搬迁到生产环境，请使用 Halo 的[备份与恢复](https://docs.halo.run/guide/use/backup)，让正式站点接收完整的 Halo 内容。
+
+## 使用原版 VuePress 前台
+
+在 Halo 中编辑并发布文章后，前台默认每 15 秒检查一次已发布内容。检测到正文、标题、标签、分类、发布状态或链接变更时，服务在临时目录构建站点。完成后自动切换到新页面。同步或构建失败时，已生成的页面会继续提供访问，服务会在下一轮重试。
+
+原首页、Reco 主题、字体和导航来自项目现有的 VuePress 配置。原文章沿用原路径。新文章位于 `/blogs/halo/`，Halo 草稿和私有文章不会进入公开站点。普通 Markdown 由 VuePress 渲染，Halo 富文本文章沿用已发布的 HTML 正文。图片附件从 Halo 的公开地址加载。
+
+在 Halo 的文章设置中选择「封面图」，发布后图片会显示在列表卡片和详情页。正文图片可以从编辑器插入，也可以使用 Markdown 图片语法。导航栏的 Categories 和 Tags 下拉菜单会列出当前已发布文章使用的分类和标签，并提供全部分类与全部标签的入口。
+
+在 Halo 后台的「页面」中编辑「公告」并发布。公告页面的别名为 `announcement`，可见性需要设为「公开」。取消发布后，博客前台会隐藏公告。和文章一样，公告会在下一次同步构建完成后更新。需要给现有站点补建初始公告时，可以沿用迁移认证参数运行 `node halo/migrate.mjs --announcement-only`，也可以直接在后台创建同别名的页面。 [Halo 页面管理](https://docs.halo.run/guide/use/pages)
+
+线上可以让反向代理把博客域名转发给 VuePress 前台的 8080 端口，再把管理域名转发给 Halo 的 8090 端口。使用这种部署时，`HALO_EXTERNAL_URL` 应设置为 Halo 的管理域名。前台进程使用 `BLOG_ORIGIN` 配置博客域名，通过 `HALO_URL` 读取 Halo 公共 API，通过 `HALO_PUBLIC_URL` 为浏览器生成后台和图片链接。示例值见 [halo/.env.example](../halo/.env.example)。前台读取公开内容，无需个人令牌。

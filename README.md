@@ -5,9 +5,11 @@ modules:
   - Blog
   - MdContent
   - Footer
+
 bannerBrand:
-  bgImage: '/bg.svg'
-  title: 打东边来了个癞蛤蟆1
+  bgImage: '/sinan-anime-coast.png'
+  footer: 123
+  title: 打东边来了个癞蛤蟆
   description: 我是一个躺在桌子上的橡皮
   tagline: 记录一些生活的日常，喜欢的不喜欢的，通通记下来。
   buttons:
@@ -21,6 +23,7 @@ bannerBrand:
 isShowTitleInHome: true
 actionText: About
 actionLink: /views/other/about
+
 ---
 
 ## 你在看什么

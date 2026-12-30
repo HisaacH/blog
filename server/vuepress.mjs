@@ -1,0 +1,55 @@
+import { execFile } from 'node:child_process';
+import { cp, lstat, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+const generated = new Set(['.cache', '.temp', 'dist']);
+
+export async function discardBuild(build) {
+  if (build) {
+    await rm(build.work, { recursive: true, force: true }).catch((error) => console.error(error));
+  }
+}
+
+export async function buildVuePress(root, { prepare, halo = false } = {}) {
+  const work = await mkdtemp(join(tmpdir(), 'vuepress-blog-'));
+  try {
+    const config = join(root, '.vuepress');
+    const skipGenerated = (file) => !generated.has(relative(config, file).split(/[\\/]/)[0]);
+    await Promise.all([
+      cp(config, join(work, '.vuepress'), { recursive: true, filter: skipGenerated }),
+      cp(join(root, 'blogs'), join(work, 'blogs'), {
+        recursive: true,
+        filter: async (file) => !(await lstat(file)).isSymbolicLink(),
+      }),
+      cp(join(root, 'docs'), join(work, 'docs'), { recursive: true }),
+      cp(join(root, 'README.md'), join(work, 'README.md')),
+      symlink(join(root, 'node_modules'), join(work, 'node_modules'), 'junction'),
+    ]);
+    if (prepare) await prepare(work);
+    const gitDir = halo
+      ? await run('git', ['rev-parse', '--absolute-git-dir'], { cwd: root, timeout: 5000 })
+        .then(({ stdout }) => stdout.trim()).catch(() => '')
+      : '';
+    const dist = join(work, 'dist');
+    await run(process.execPath, [join(root, 'node_modules/vuepress/bin/vuepress.js'), 'build', '.', '--dest', dist], {
+      cwd: work,
+      env: {
+        PATH: process.env.PATH,
+        NODE_ENV: 'production',
+        ...(halo && { BLOG_BUILD_FROM_HALO: '1' }),
+        ...(gitDir && { GIT_DIR: gitDir, GIT_WORK_TREE: work }),
+      },
+      timeout: 120_000,
+      maxBuffer: 2 * 1024 * 1024,
+    });
+    await lstat(join(dist, 'index.html'));
+    return { work, dist };
+  } catch (error) {
+    await discardBuild({ work });
+    console.error(error.stderr || error.message);
+    throw new Error('VuePress 构建失败，请查看服务日志。', { cause: error });
+  }
+}

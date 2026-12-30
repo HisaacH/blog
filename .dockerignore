@@ -1,0 +1,12 @@
+.git
+.DS_Store
+**/.DS_Store
+node_modules
+.env
+**/.env
+**/.env.*
+.vuepress/.cache
+.vuepress/.temp
+.vuepress/dist
+dist
+halo/.local

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>文章管理 · 司南指北</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script type="module" src="/admin/admin.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">司南指北</a>
+    <span class="topbar-label">文章管理</span>
+    <button id="logout" class="quiet" type="button" hidden>退出登录</button>
+  </header>
+
+  <p id="status" class="status" role="status">正在检查登录状态…</p>
+
+  <main id="login" class="login" hidden>
+    <h1>管理员登录</h1>
+    <form id="login-form">
+      <label for="username">账户</label>
+      <input id="username" name="username" autocomplete="username" required>
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit">登录</button>
+    </form>
+  </main>
+
+  <main id="workspace" class="workspace" hidden>
+    <aside class="sidebar" aria-label="文章列表">
+      <div class="sidebar-heading">
+        <h1>文章</h1>
+        <button id="new-article" class="outline" type="button">新建文章</button>
+      </div>
+      <label class="sr-only" for="search">搜索文件名</label>
+      <input id="search" type="search" placeholder="搜索文件名">
+      <ul id="articles" class="articles"></ul>
+      <p id="empty-list" class="muted" hidden>没有匹配的文章。</p>
+    </aside>
+
+    <form id="editor" class="editor" hidden>
+      <div class="editor-heading">
+        <div class="file-field">
+          <label for="path">Markdown 文件路径</label>
+          <div class="file-path">
+            <span aria-hidden="true">blogs/</span>
+            <input id="path" name="path" placeholder="other/my-post.md" autocomplete="off" required>
+          </div>
+        </div>
+        <button class="primary" type="submit">保存并发布</button>
+      </div>
+      <div class="mode" aria-label="编辑视图">
+        <button id="write-mode" class="quiet" type="button" aria-pressed="true">编辑</button>
+        <button id="preview-mode" class="quiet" type="button" aria-pressed="false">预览</button>
+      </div>
+      <label class="sr-only" for="markdown">Markdown 正文</label>
+      <textarea id="markdown" name="markdown" spellcheck="false"></textarea>
+      <div id="preview" class="preview" aria-label="Markdown 预览" hidden></div>
+    </form>
+    <section id="empty-editor" class="empty-editor">
+      <h2>选择一篇文章开始编辑</h2>
+      <p>也可以新建 Markdown 文件并发布到博客。</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,7 +1,35 @@
-import { defineUserConfig } from "vuepress";
+import { readFile } from 'node:fs/promises';
+import { createPage, defineUserConfig, type Page } from "vuepress";
+import { convertToPinyin, removeEmptyString } from '@vuepress-reco/shared';
 import recoTheme from "vuepress-theme-reco";
-import { viteBundler } from '@vuepress/bundler-vite'
+import { viteBundler, type ViteBundlerOptions } from '@vuepress/bundler-vite'
 import { webpackBundler } from '@vuepress/bundler-webpack'
+import { applyHaloUpdateTimes, restrictHaloMarkdown } from './halo-markdown'
+
+const fromHalo = process.env.BLOG_BUILD_FROM_HALO === '1';
+const taxonomyGroups = [
+  { key: 'categories', title: '分类', text: 'Categories' },
+  { key: 'tags', title: '标签', text: 'Tags' },
+] as const;
+const taxonomyMenus = taxonomyGroups.map(({ text }) => ({ text, children: [] as { text: string; link: string }[] }));
+const blogAnnouncement: { title?: string; html?: string; revision?: string } = {};
+
+function taxonomyLinks(pages: Page[], key: 'categories' | 'tags', title: string) {
+  const terms = new Map<string, string>();
+  for (const page of pages) {
+    if (!page.filePathRelative?.startsWith('blogs/') || !page.title || page.frontmatter.publish === false) continue;
+    const values = page.frontmatter[key];
+    for (const value of Array.isArray(values) ? values : [values]) {
+      if (typeof value !== 'string' || !value.trim()) continue;
+      terms.set(convertToPinyin(removeEmptyString(value)), value);
+    }
+  }
+  return [
+    { text: `全部${title}`, link: `/${key}/` },
+    ...Array.from(terms, ([path, text]) => ({ text, link: `/${key}/${encodeURIComponent(path)}/1.html` }))
+      .sort((a, b) => a.text.localeCompare(b.text, 'zh-CN')),
+  ];
+}
 
 export default defineUserConfig({
   title: "司南指北",
@@ -9,7 +37,52 @@ export default defineUserConfig({
   bundler: viteBundler(),
   port: 8080,
   // bundler: webpackBundler(),
+
+  ...(fromHalo && {
+    markdown: { importCode: false },
+    extendsMarkdown: restrictHaloMarkdown,
+  }),
+  extendsBundlerOptions(bundlerOptions: ViteBundlerOptions, app) {
+    if (app.options.bundler.name !== '@vuepress/bundler-vite') return;
+    const viteOptions = bundlerOptions.viteOptions ??= {};
+    const plugins = viteOptions.plugins ??= [];
+    plugins.push({
+      name: 'blog-post-card',
+      enforce: 'pre',
+      resolveId(source, importer) {
+        const component = importer?.split('?')[0];
+        if (source === './PostItem.vue' && component?.endsWith('/vuepress-theme-reco/lib/client/components/PostList.vue')) {
+          return app.dir.source('.vuepress/PostCard.vue');
+        }
+        if (source === './DropdownLink.vue' && component?.endsWith('/vuepress-theme-reco/lib/client/components/NavbarLinks.vue')) {
+          return app.dir.source('.vuepress/NavDropdown.vue');
+        }
+        if (source === './BannerBrand.vue' && component?.endsWith('/vuepress-theme-reco/lib/client/components/Home/index.vue')) {
+          return app.dir.source('.vuepress/BannerBrand.vue');
+        }
+      },
+    });
+  },
+  async onInitialized(app) {
+    if (fromHalo) {
+      applyHaloUpdateTimes(app);
+      const announcement = JSON.parse(await readFile(app.dir.source('.vuepress/announcement.json'), 'utf8').catch((error) => {
+        if (error.code === 'ENOENT') return 'null';
+        throw error;
+      }));
+      if (announcement) Object.assign(blogAnnouncement, announcement);
+    }
+    for (const [index, { key, title }] of taxonomyGroups.entries()) {
+      taxonomyMenus[index].children = taxonomyLinks(app.pages, key, title);
+      app.pages.push(await createPage(app, {
+        path: `/${key}/`,
+        frontmatter: { title, layout: 'TaxonomyIndex', taxonomy: key },
+      }));
+    }
+  },
   theme: recoTheme({
+    // The helper imports VuePress client code that needs its generated route aliases.
+    viteBundlerOptions: { viteOptions: { ssr: { noExternal: ["@vuepress/helper"] } } },
     style: "@vuepress-reco/style-default",
     logo: "/ava.png",
     author: "isaac",
@@ -34,8 +107,7 @@ export default defineUserConfig({
     },
     navbar: [
       { text: "Home", link: "/" },
-      { text: "Categories", link: "/categories/other/1.html" },
-      { text: "Tags", link: "/tags/1/" },
+      ...taxonomyMenus,
       {
         text: "Docs",
         children: [
@@ -44,59 +116,7 @@ export default defineUserConfig({
         ],
       },
     ],
-    bulletin: {
-      body: [
-        {
-          type: "text",
-          content: `🎉🎉🎉 我想告诉你我是谁`,
-          style: "font-size: 12px;",
-        },
-        {
-          type: "hr",
-        },
-        {
-          type: "title",
-          content: "Connect",
-        },
-        {
-          type: "text",
-          content: `
-          <ul>
-            <li>我是列表一号</li>
-            <li>我是列表二号</li>
-          </ul>`,
-          style: "font-size: 12px;",
-        },
-        {
-          type: "hr",
-        },
-        // {
-        //   type: "title",
-        //   content: "GitHub",
-        // },
-        {
-          type: "text",
-          content: `
-          <ul>
-            <li><a href="www.baidu.com">connect<a/></li>
-            <li><a href="www.baidu.com">列表2<a/></li>
-          </ul>`,
-          style: "font-size: 12px;",
-        },
-        {
-          type: "hr",
-        },
-        // {
-        //   type: "buttongroup",
-        //   children: [
-        //     {
-        //       text: "打赏",
-        //       link: "/docs/others/donate.html",
-        //     },
-        //   ],
-        // },
-      ],
-    },
+    blogAnnouncement,
     // commentConfig: {
     //   type: 'valine',
     //   // options 与 1.x 的 valineConfig 配置一致
