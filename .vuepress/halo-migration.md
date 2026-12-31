@@ -16,13 +16,22 @@
 
 ## 使用 Docker Compose
 
-在项目根目录复制 `halo/.env.example` 到 `halo/.env`，填写 `HALO_DB_PASSWORD`，然后启动 VuePress 前台、Halo 和 PostgreSQL。
+Compose 启动 VuePress 前台和 Halo。Halo 复用现有的 PostgreSQL 16 容器 `isaacyn-pg`。首次部署时，在数据库所在的服务器上把它加入专用网络。
+
+```sh
+docker network inspect sinan-halo-db >/dev/null 2>&1 || docker network create --internal sinan-halo-db
+docker network connect sinan-halo-db isaacyn-pg
+```
+
+在项目根目录复制 `halo/.env.example` 到 `halo/.env`，填写 Halo 使用的数据库名、用户名和密码。`HALO_DB_PORT` 使用容器内的端口，默认 `5432`。后续若更换数据库容器或网络，可调整 `HALO_DB_HOST` 和 `HALO_DB_NETWORK`。填写后启动服务。
 
 ```sh
 docker compose --env-file halo/.env -f halo/compose.yaml up -d --build
 ```
 
-默认通过 `http://127.0.0.1:8080/` 访问博客，通过 `http://127.0.0.1:8090/console` 进入后台。后台首次使用时需要初始化。端口已被本机进程占用时，可在 `halo/.env` 调整 `BLOG_PORT` 和 `HALO_PORT`。Halo 和 PostgreSQL 使用各自的 Docker 数据卷。
+默认通过 `http://127.0.0.1:7777/` 访问博客，通过 `http://127.0.0.1:7776/console` 进入后台。如果连接的是 Halo 的空数据库，首次打开后台需要初始化。宿主机端口可在 `halo/.env` 用 `BLOG_PORT` 和 `HALO_PORT` 调整。Halo 的附件和运行文件保存在 `halo-data` 卷。
+
+如果要从另一台机器临时通过服务器 IP 访问博客，在 `halo/.env` 设置 `BLOG_HOST=0.0.0.0`，并将 `BLOG_ORIGIN` 设为实际访问的 HTTP 地址，例如 `http://服务器IP:7777`，同时令 `BLOG_PORT=7777`。此设置发布的是博客端口，Halo 后台仍通过自己的地址访问。
 
 部署到公网时，在 `halo/.env` 设置 `BLOG_ORIGIN` 和 `HALO_EXTERNAL_URL` 为各自的 HTTPS 地址，再将这两个域名分别反向代理到宿主机的博客和 Halo 端口。 [Halo 反向代理文档](https://docs.halo.run/guide/install/docker-compose#%E5%8F%8D%E5%90%91%E4%BB%A3%E7%90%86)
 
@@ -40,4 +49,4 @@ docker compose --env-file halo/.env -f halo/compose.yaml up -d --build
 
 在 Halo 后台的「页面」中编辑「公告」并发布。公告页面的别名为 `announcement`，可见性需要设为「公开」。取消发布后，博客前台会隐藏公告。和文章一样，公告会在下一次同步构建完成后更新。需要给现有站点补建初始公告时，可以沿用迁移认证参数运行 `node halo/migrate.mjs --announcement-only`，也可以直接在后台创建同别名的页面。 [Halo 页面管理](https://docs.halo.run/guide/use/pages)
 
-线上可以让反向代理把博客域名转发给 VuePress 前台的 8080 端口，再把管理域名转发给 Halo 的 8090 端口。使用这种部署时，`HALO_EXTERNAL_URL` 应设置为 Halo 的管理域名。前台进程使用 `BLOG_ORIGIN` 配置博客域名，通过 `HALO_URL` 读取 Halo 公共 API，通过 `HALO_PUBLIC_URL` 为浏览器生成后台和图片链接。示例值见 [halo/.env.example](../halo/.env.example)。前台读取公开内容，无需个人令牌。
+线上可以让反向代理把博客域名转发给 Compose 的 `BLOG_PORT`，再把管理域名转发给 `HALO_PORT`。`HALO_EXTERNAL_URL` 应设置为 Halo 的管理域名。前台进程使用 `BLOG_ORIGIN` 配置博客域名，通过 `HALO_URL` 读取 Halo 公共 API，通过 `HALO_PUBLIC_URL` 为浏览器生成后台和图片链接。示例值见 [halo/.env.example](../halo/.env.example)。前台读取公开内容，无需个人令牌。

@@ -10,11 +10,11 @@ services:
       halo:
         condition: service_healthy
     ports:
-      - "127.0.0.1:${BLOG_PORT:-8080}:8080"
+      - "${BLOG_HOST:-127.0.0.1}:${BLOG_PORT:-7777}:8080"
     environment:
-      BLOG_ORIGIN: "${BLOG_ORIGIN:-http://127.0.0.1:${BLOG_PORT:-8080}}"
+      BLOG_ORIGIN: "${BLOG_ORIGIN:-http://127.0.0.1:${BLOG_PORT:-7777}}"
       HALO_URL: http://halo:8090
-      HALO_PUBLIC_URL: "${HALO_EXTERNAL_URL:-http://127.0.0.1:${HALO_PORT:-8090}}"
+      HALO_PUBLIC_URL: "${HALO_EXTERNAL_URL:-http://127.0.0.1:${HALO_PORT:-7776}}"
       HALO_SYNC_INTERVAL_MS: "${HALO_SYNC_INTERVAL_MS:-15000}"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
@@ -27,20 +27,20 @@ services:
     image: halohub/halo:2.28.1
     restart: unless-stopped
     stop_grace_period: 120s
-    depends_on:
-      postgres:
-        condition: service_healthy
+    networks:
+      - default
+      - database
     ports:
-      - "127.0.0.1:${HALO_PORT:-8090}:8090"
+      - "127.0.0.1:${HALO_PORT:-7776}:8090"
     volumes:
       - halo-data:/root/.halo2
     environment:
       TZ: Asia/Shanghai
-      SPRING_R2DBC_URL: r2dbc:pool:postgresql://postgres:5432/halo
-      SPRING_R2DBC_USERNAME: halo
+      SPRING_R2DBC_URL: "r2dbc:pool:postgresql://${HALO_DB_HOST:-isaacyn-pg}:${HALO_DB_PORT:-5432}/${HALO_DB_NAME:-halo}"
+      SPRING_R2DBC_USERNAME: "${HALO_DB_USER:-halo}"
       SPRING_R2DBC_PASSWORD: "${HALO_DB_PASSWORD:?set HALO_DB_PASSWORD}"
       SPRING_SQL_INIT_PLATFORM: postgresql
-      HALO_EXTERNAL_URL: "${HALO_EXTERNAL_URL:-http://127.0.0.1:${HALO_PORT:-8090}}"
+      HALO_EXTERNAL_URL: "${HALO_EXTERNAL_URL:-http://127.0.0.1:${HALO_PORT:-7776}}"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8090/actuator/health/readiness"]
       interval: 10s
@@ -48,21 +48,10 @@ services:
       retries: 12
       start_period: 30s
 
-  postgres:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: halo
-      POSTGRES_USER: halo
-      POSTGRES_PASSWORD: "${HALO_DB_PASSWORD:?set HALO_DB_PASSWORD}"
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U halo -d halo"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
+networks:
+  database:
+    external: true
+    name: "${HALO_DB_NETWORK:-sinan-halo-db}"
 
 volumes:
   halo-data:
-  postgres-data:

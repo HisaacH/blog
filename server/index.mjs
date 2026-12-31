@@ -36,8 +36,10 @@ function settings(halo) {
   if (origin.pathname !== '/' || origin.search || origin.hash || origin.username || origin.password) {
     throw new Error('BLOG_ORIGIN 只能包含协议、域名和可选端口。');
   }
-  const localHttp = origin.protocol === 'http:' && loopback.includes(origin.hostname);
-  if (!secure && (!localHttp || (!halo && !loopback.includes(host)))) {
+  if (!secure && origin.protocol !== 'http:') {
+    throw new Error('BLOG_ORIGIN 须使用 http:// 或 https://。');
+  }
+  if (!halo && !secure && (!loopback.includes(origin.hostname) || !loopback.includes(host))) {
     throw new Error('本机预览可用 HTTP，线上部署请设置 HTTPS 的 BLOG_ORIGIN。');
   }
   if (trustedProxy && !isIP(trustedProxy)) throw new Error('BLOG_TRUSTED_PROXY 必须是代理的 IP 地址。');
