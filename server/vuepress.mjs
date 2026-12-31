@@ -3,6 +3,7 @@ import { cp, lstat, mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { promisify } from 'node:util';
+import { compressVersionedAssets } from './static-assets.mjs';
 
 const run = promisify(execFile);
 const generated = new Set(['.cache', '.temp', 'dist']);
@@ -64,6 +65,7 @@ export async function buildVuePress(root, { prepare, halo = false } = {}) {
       throw error;
     });
     await lstat(join(dist, 'index.html'));
+    await compressVersionedAssets(dist);
     return { work, dist };
   } catch (error) {
     await discardBuild({ work });

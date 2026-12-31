@@ -8,6 +8,7 @@ import MarkdownIt from 'markdown-it';
 import { createAuth } from './auth.mjs';
 import { HttpError, openBlog, validateMarkdown } from './blog.mjs';
 import { haloOrigin, openHaloBlog } from './halo-blog.mjs';
+import { assetEncodings, isVersionedAsset } from './static-assets.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const adminDirectory = fileURLToPath(new URL('./public/', import.meta.url));
@@ -99,32 +100,40 @@ async function readJson(request, limit = 2 * 1024 * 1024) {
 }
 
 async function sendFile(request, response, directory, filename, status = 200) {
-  const file = await open(join(directory, filename), 'r').catch((error) => {
-    if (['ENOENT', 'ENOTDIR', 'ENAMETOOLONG'].includes(error.code)) return null;
-    throw error;
-  });
+  const versioned = status === 200 && isVersionedAsset(filename);
+  const variants = versioned ? assetEncodings(request.headers['accept-encoding']) : [];
+  for (const { suffix, encoding } of [...variants, { suffix: '', encoding: undefined }]) {
+    const file = await open(join(directory, filename + suffix), 'r').catch((error) => {
+      if (['ENOENT', 'ENOTDIR', 'ENAMETOOLONG'].includes(error.code)) return null;
+      throw error;
+    });
+    if (!file) continue;
 
-  if (!file) return false;
+    const info = await file.stat().catch(async (error) => {
+      await file.close();
+      throw error;
+    });
+    if (!info.isFile()) {
+      await file.close();
+      continue;
+    }
 
-  const info = await file.stat();
-  if (!info.isFile()) {
-    await file.close();
-    return false;
+    response.writeHead(status, {
+      'Content-Type': types[extname(filename).toLowerCase()] || 'application/octet-stream',
+      'Content-Length': info.size,
+      ...(versioned && { 'Cache-Control': 'public, max-age=31536000, immutable', Vary: 'Accept-Encoding' }),
+      ...(encoding && { 'Content-Encoding': encoding }),
+    });
+
+    if (request.method === 'HEAD') {
+      await file.close();
+      response.end();
+    } else {
+      await pipeline(file.createReadStream(), response);
+    }
+    return true;
   }
-
-  response.writeHead(status, {
-    'Content-Type': types[extname(filename).toLowerCase()] || 'application/octet-stream',
-    'Content-Length': info.size,
-  });
-
-  if (request.method === 'HEAD') {
-    await file.close();
-    response.end();
-  } else {
-    await pipeline(file.createReadStream(), response);
-  }
-
-  return true;
+  return false;
 }
 
 function readPath(url) {
