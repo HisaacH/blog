@@ -31,7 +31,7 @@ services:
       - default
       - database
     ports:
-      - "127.0.0.1:${HALO_PORT:-7776}:8090"
+      - "${HALO_HOST:-127.0.0.1}:${HALO_PORT:-7776}:8090"
     volumes:
       - halo-data:/root/.halo2
     environment:
