@@ -36,7 +36,7 @@ services:
       - halo-data:/root/.halo2
     environment:
       TZ: Asia/Shanghai
-      SPRING_R2DBC_URL: "r2dbc:pool:postgresql://${HALO_DB_HOST:-isaacyn-pg}:${HALO_DB_PORT:-5432}/${HALO_DB_NAME:-halo}"
+      SPRING_R2DBC_URL: "r2dbc:pool:postgresql://${HALO_DB_HOST:-isaacyn-pg}:${HALO_DB_PORT:-5432}/${HALO_DB_NAME:-halo}${HALO_DB_SCHEMA:+?schema=${HALO_DB_SCHEMA}}"
       SPRING_R2DBC_USERNAME: "${HALO_DB_USER:-halo}"
       SPRING_R2DBC_PASSWORD: "${HALO_DB_PASSWORD:?set HALO_DB_PASSWORD}"
       SPRING_SQL_INIT_PLATFORM: postgresql

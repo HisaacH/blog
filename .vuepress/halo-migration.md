@@ -23,7 +23,7 @@ docker network inspect sinan-halo-db >/dev/null 2>&1 || docker network create --
 docker network connect sinan-halo-db isaacyn-pg
 ```
 
-在项目根目录复制 `halo/.env.example` 到 `halo/.env`，填写 Halo 使用的数据库名、用户名和密码。`HALO_DB_PORT` 使用容器内的端口，默认 `5432`。后续若更换数据库容器或网络，可调整 `HALO_DB_HOST` 和 `HALO_DB_NETWORK`。填写后启动服务。
+在项目根目录复制 `halo/.env.example` 到 `halo/.env`，填写 Halo 使用的数据库名、用户名和密码。`HALO_DB_PORT` 使用容器内的端口，默认 `5432`。如需指定 PostgreSQL schema，可设置 `HALO_DB_SCHEMA`，例如 `HALO_DB_SCHEMA=halo`。留空时由数据库账号的 `search_path` 决定。后续若更换数据库容器或网络，可调整 `HALO_DB_HOST` 和 `HALO_DB_NETWORK`。填写后启动服务。
 
 ```sh
 docker compose --env-file halo/.env -f halo/compose.yaml up -d --build
