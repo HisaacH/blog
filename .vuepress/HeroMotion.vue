@@ -11,16 +11,18 @@ let dispose: (() => void) | undefined;
 
 // Coordinates in the source illustration. Only the loose hair and ribbon tails move.
 const regions = [
-  { x: 993, y: 145, width: 126, height: 188, tipShift: 4, axis: 'hair' },
-  { x: 1445, y: 308, width: 171, height: 128, tipShift: 7, axis: 'ribbon' },
+  { x: 993, y: 145, width: 126, height: 188, tipShift: 6, axis: 'hair' },
+  { x: 1445, y: 308, width: 171, height: 128, tipShift: 13, axis: 'ribbon' },
 ];
 const flecks = [
-  { x: 0.12, y: 0.79, size: 1.0, span: 74, seconds: 17, phase: 0.58 },
-  { x: 0.34, y: 0.88, size: 1.5, span: 91, seconds: 16, phase: 0.24 },
-  { x: 0.53, y: 0.71, size: 1.1, span: 96, seconds: 19, phase: 0.76 },
-  { x: 0.62, y: 0.92, size: 2.1, span: 102, seconds: 15, phase: 0.45 },
-  { x: 0.77, y: 0.80, size: 1.3, span: 86, seconds: 18, phase: 0.32 },
-  { x: 0.86, y: 0.66, size: 1.6, span: 69, seconds: 16, phase: 0.63 },
+  { x: 0.12, y: 0.79, size: 2.4, span: 124, seconds: 14, phase: 0.58 },
+  { x: 0.34, y: 0.88, size: 2, span: 136, seconds: 16, phase: 0.24 },
+  { x: 0.49, y: 0.62, size: 1.7, span: 123, seconds: 16, phase: 0.66 },
+  { x: 0.53, y: 0.71, size: 2.1, span: 136, seconds: 17, phase: 0.76 },
+  { x: 0.62, y: 0.92, size: 3.1, span: 142, seconds: 15, phase: 0.45 },
+  { x: 0.77, y: 0.80, size: 2.1, span: 126, seconds: 16, phase: 0.32 },
+  { x: 0.86, y: 0.66, size: 2.6, span: 119, seconds: 14, phase: 0.63 },
+  { x: 0.92, y: 0.88, size: 1.8, span: 104, seconds: 15, phase: 0.32 },
 ];
 
 onMounted(() => {
@@ -84,7 +86,7 @@ onMounted(() => {
         const delay = ribbon ? 0.65 : 0;
         const breeze = Math.sin((elapsed - delay) * 0.92) * 0.72 + Math.sin(elapsed * 0.37) * 0.28;
         const shear = breeze * tipShift / (ribbon ? w : h);
-        const margin = 10;
+        const margin = 16;
         paint.setTransform(1, 0, 0, 1, 0, 0);
         paint.clearRect(0, 0, w, h);
         paint.save();
@@ -107,7 +109,7 @@ onMounted(() => {
       const travel = (phase - 0.5) * Math.min(fleck.span, width * 0.22);
       const x = width * fleck.x + travel;
       const y = height * fleck.y - travel * 0.18 + Math.sin(elapsed * 0.65 + fleck.phase * 5) * 2.2;
-      context!.globalAlpha = Math.sin(phase * Math.PI) ** 2 * 0.64;
+      context!.globalAlpha = Math.sin(phase * Math.PI) ** 2 * 0.88;
       context!.beginPath();
       context!.ellipse(x, y, fleck.size, fleck.size * 0.68, -0.18, 0, 2 * Math.PI);
       context!.fill();

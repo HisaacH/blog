@@ -39,6 +39,18 @@ docker compose --env-file halo/.env -f halo/compose.yaml up -d --build
 
 本机试用期间在 Halo 后台新增的文章保存在本机 Halo 数据库。若需要一起搬迁到生产环境，请使用 Halo 的[备份与恢复](https://docs.halo.run/guide/use/backup)，让正式站点接收完整的 Halo 内容。
 
+## 七牛云图片存储
+
+Halo 使用官方 S3 插件将新上传的附件写入七牛云 `risaac-blog` 空间的 `blog/` 目录，公开图片从 `https://oss.isaacyn.cn/blog/` 加载。若七牛控制台显示不同的 S3 空间名，可通过 `KODO_BUCKET` 指定。已有附件仍按原地址访问。 [Halo S3 插件](https://github.com/halo-dev/plugin-s3)
+
+在七牛控制台打开该空间的「空间概览」，将 S3 Region ID 填到 `halo/.env` 的 `KODO_REGION`，再填写 `KODO_ACCESS_KEY` 和 `KODO_SECRET_KEY`。通过环境变量提供 Halo 管理员个人令牌 `HALO_TOKEN`，在部署机器的项目根目录执行下面的命令。远程执行时将 `HALO_URL` 改为实际的 HTTPS 管理地址。 [七牛 S3 服务域名](https://developer.qiniu.com/kodo/4088/s3-access-domainname)
+
+```sh
+HALO_URL=http://127.0.0.1:7776 node --env-file=halo/.env halo/migrate.mjs --configure-kodo
+```
+
+命令安装并启用 S3 插件，验证七牛存储策略，再将其设为管理端和个人中心的默认附件策略。也可以在 Halo 的「附件 → 存储策略」手动配置同一个策略，选择 HTTPS 和 Path Style，填入七牛控制台显示的 S3 Endpoint、Region 和桶名，上传目录填写 `blog`，绑定域名填写 `oss.isaacyn.cn`，然后在「设置 → 附件配置」选为默认策略。 [Halo 附件设置](https://docs.halo.run/guide/use/settings#%E9%99%84%E4%BB%B6%E8%AE%BE%E7%BD%AE)
+
 ## 使用原版 VuePress 前台
 
 在 Halo 中编辑并发布文章后，前台默认每 15 秒检查一次已发布内容。检测到正文、标题、标签、分类、发布状态或链接变更时，服务在临时目录构建站点。完成后自动切换到新页面。同步或构建失败时，已生成的页面会继续提供访问，服务会在下一轮重试。

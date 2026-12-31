@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { prepareContent, rendered, slugFor } from './content.mjs';
 import { announcementSlug } from './announcement.mjs';
+import { configureKodo, kodoPluginName, kodoSettings, makeKodoPluginUpload } from './kodo.mjs';
 import { localSession } from './local-session.mjs';
 
 const siteTitle = '司南指北';
@@ -27,12 +28,14 @@ async function multipart(filename, type, path) {
   return form;
 }
 
-async function ensurePlugin(api, name, jar) {
+async function ensurePlugin(api, name, upload) {
   const pluginPath = '/apis/plugin.halo.run/v1alpha1/plugins/' + name;
   let plugin = await api('GET', pluginPath, null, true);
   if (!plugin) {
-    plugin = await api('POST', consoleApi + '/plugins/install',
-      await multipart(jar, 'application/java-archive', new URL('./.local/' + jar, import.meta.url)));
+    const form = typeof upload === 'string'
+      ? await multipart(upload, 'application/java-archive', new URL('./.local/' + upload, import.meta.url))
+      : await upload();
+    plugin = await api('POST', consoleApi + '/plugins/install', form);
   }
   if (!plugin.spec.enabled || plugin.status?.phase !== 'STARTED') {
     await api('PUT', consoleApi + '/plugins/' + name + '/plugin-state', { enable: true, async: false });
@@ -259,11 +262,15 @@ async function main() {
     return;
   }
 
+  const configureKodoOnly = args.has('--configure-kodo');
+  const kodo = configureKodoOnly ? kodoSettings() : null;
   const local = args.has('--local');
   const origin = new URL(process.env.HALO_URL || 'http://127.0.0.1:' + (process.env.HALO_LOCAL_PORT || 8090));
   const token = process.env.HALO_TOKEN;
-  if (!local && (!token || origin.protocol !== 'https:' || origin.username || origin.password)) {
-    throw new Error('请通过 HALO_URL 设置 Halo HTTPS 地址，并通过 HALO_TOKEN 提供个人令牌。');
+  const localKodo = configureKodoOnly && origin.protocol === 'http:'
+    && ['127.0.0.1', '[::1]', 'localhost'].includes(origin.hostname);
+  if (!local && (!token || (!localKodo && origin.protocol !== 'https:') || origin.username || origin.password)) {
+    throw new Error('请提供 HALO_TOKEN 和 HALO_URL。远程 Halo 地址须使用 HTTPS。');
   }
   const send = local ? await localSession(origin, siteTitle) :
     (path, options) => fetch(new URL(path, origin), {
@@ -280,11 +287,19 @@ async function main() {
       signal: AbortSignal.timeout(50_000) });
     if (response.status === 404 && allowMissing) return null;
     if (!response.ok) {
-      const details = await response.json().catch(() => ({}));
+      const details = configureKodoOnly ? {} : await response.json().catch(() => ({}));
       throw new Error(method + ' ' + path + ' → HTTP ' + response.status
         + (details.detail ? ' ' + details.detail : ''));
     }
-    return response.status === 204 ? null : response.json();
+    const payload = await response.text();
+    return payload ? JSON.parse(payload) : null;
+  }
+
+  if (kodo) {
+    await ensurePlugin(api, kodoPluginName, makeKodoPluginUpload);
+    await configureKodo(api, kodo);
+    console.log(`七牛云 Kodo 已设置为默认附件策略。新附件保存到 ${kodo.bucket}/${kodo.location}/。`);
+    return;
   }
 
   const pages = (await api('GET', core + '/singlepages?page=0&size=0')).items;
