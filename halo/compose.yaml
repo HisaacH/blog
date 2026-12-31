@@ -18,12 +18,13 @@ services:
       HALO_URL: http://halo:8090
       HALO_PUBLIC_URL: "${HALO_EXTERNAL_URL:-http://127.0.0.1:${HALO_PORT:-7776}}"
       HALO_SYNC_INTERVAL_MS: "${HALO_SYNC_INTERVAL_MS:-15000}"
+      BLOG_BUILD_TIMEOUT_MS: "${BLOG_BUILD_TIMEOUT_MS:-300000}"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 15s
       timeout: 5s
       retries: 4
-      start_period: 120s
+      start_period: "${BLOG_BUILD_TIMEOUT_MS:-300000}ms"
 
   halo:
     image: halohub/halo:2.28.1

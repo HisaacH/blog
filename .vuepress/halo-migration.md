@@ -57,6 +57,8 @@ HALO_URL=http://127.0.0.1:7776 node --env-file=halo/.env halo/migrate.mjs --conf
 
 在 Halo 中编辑并发布文章后，前台默认每 15 秒检查一次已发布内容。检测到正文、标题、标签、分类、发布状态或链接变更时，服务在临时目录构建站点。完成后自动切换到新页面。同步或构建失败时，已生成的页面会继续提供访问，服务会在下一轮重试。
 
+每次完整构建默认最多运行 5 分钟，Vite 编译和 VuePress 页面渲染共用这一上限。服务器构建较慢时，可以在 `halo/.env` 设置 `BLOG_BUILD_TIMEOUT_MS`，单位为毫秒。构建阶段和失败原因会出现在 `docker compose logs blog` 中。
+
 原首页、Reco 主题、字体和导航来自项目现有的 VuePress 配置。原文章沿用原路径。新文章位于 `/blogs/halo/`，Halo 草稿和私有文章不会进入公开站点。普通 Markdown 由 VuePress 渲染，Halo 富文本文章沿用已发布的 HTML 正文。图片附件从 Halo 的公开地址加载。
 
 在 Halo 的文章设置中选择「封面图」，发布后图片会显示在列表卡片和详情页。正文图片可以从编辑器插入，也可以使用 Markdown 图片语法。导航栏的 Categories 和 Tags 下拉菜单会列出当前已发布文章使用的分类和标签，并提供全部分类与全部标签的入口。

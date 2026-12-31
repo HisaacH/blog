@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 const generated = new Set(['.cache', '.temp', 'dist']);
+const defaultTimeoutMs = 300_000;
 
 export async function discardBuild(build) {
   if (build) {
@@ -14,6 +15,10 @@ export async function discardBuild(build) {
 }
 
 export async function buildVuePress(root, { prepare, halo = false } = {}) {
+  const timeoutMs = Number(process.env.BLOG_BUILD_TIMEOUT_MS || defaultTimeoutMs);
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647) {
+    throw new Error('BLOG_BUILD_TIMEOUT_MS 须为有效的毫秒数。');
+  }
   const work = await mkdtemp(join(tmpdir(), 'vuepress-blog-'));
   try {
     const config = join(root, '.vuepress');
@@ -34,7 +39,7 @@ export async function buildVuePress(root, { prepare, halo = false } = {}) {
         .then(({ stdout }) => stdout.trim()).catch(() => '')
       : '';
     const dist = join(work, 'dist');
-    await run(process.execPath, [join(root, 'node_modules/vuepress/bin/vuepress.js'), 'build', '.', '--dest', dist], {
+    const build = run(process.execPath, [join(root, 'node_modules/vuepress/bin/vuepress.js'), 'build', '.', '--dest', dist], {
       cwd: work,
       env: {
         PATH: process.env.PATH,
@@ -44,14 +49,24 @@ export async function buildVuePress(root, { prepare, halo = false } = {}) {
         ...(halo && { BLOG_BUILD_FROM_HALO: '1' }),
         ...(gitDir && { GIT_DIR: gitDir, GIT_WORK_TREE: work }),
       },
-      timeout: 120_000,
+      timeout: timeoutMs,
       maxBuffer: 2 * 1024 * 1024,
+    });
+    build.child.stdout?.pipe(process.stdout, { end: false });
+    build.child.stderr?.pipe(process.stderr, { end: false });
+    await build.catch((error) => {
+      if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
+        throw new Error('VuePress 构建日志超过缓冲区上限。', { cause: error });
+      }
+      if (error.killed) throw new Error(`VuePress 构建超过 ${timeoutMs} ms，已终止。`, { cause: error });
+      if (error.signal) throw new Error(`VuePress 构建进程收到 ${error.signal}。`, { cause: error });
+      if (typeof error.code === 'number') throw new Error(`VuePress 构建退出码为 ${error.code}。`, { cause: error });
+      throw error;
     });
     await lstat(join(dist, 'index.html'));
     return { work, dist };
   } catch (error) {
     await discardBuild({ work });
-    console.error(error.stderr || error.message);
-    throw new Error('VuePress 构建失败，请查看服务日志。', { cause: error });
+    throw new Error(`VuePress 构建失败。${error.message}`, { cause: error });
   }
 }
