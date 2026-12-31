@@ -3,6 +3,11 @@ body {
     'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif !important;
 }
 
+/* Reco renders its theme version and icon in the first footer item. */
+.footer-wrapper > span:first-child {
+  display: none;
+}
+
 section.banner-brand__wrapper {
   --hero-image-x: 67%;
   --hero-image-y: 50%;

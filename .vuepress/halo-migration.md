@@ -29,6 +29,8 @@ docker network connect sinan-halo-db isaacyn-pg
 docker compose --env-file halo/.env -f halo/compose.yaml up -d --build
 ```
 
+已有部署可以在服务器的博客仓库运行 `sh halo/update-blog.sh` 更新前台。第一次先运行 `git pull --ff-only origin release` 下载脚本。脚本会拉取 `release`，仅在博客镜像源文件变动或旧镜像缺少构建标记时构建 `blog`，然后等待博客通过健康检查。调整 `halo/.env` 中的博客配置时，Compose 可复用现有镜像。
+
 默认通过 `http://127.0.0.1:7777/` 访问博客，通过 `http://127.0.0.1:7776/console` 进入后台。如果连接的是 Halo 的空数据库，首次打开后台需要初始化。宿主机端口可在 `halo/.env` 用 `BLOG_PORT` 和 `HALO_PORT` 调整。Halo 的附件和运行文件保存在 `halo-data` 卷。
 
 如果要从另一台机器临时通过服务器 IP 访问博客，在 `halo/.env` 设置 `BLOG_HOST=0.0.0.0`，并将 `BLOG_ORIGIN` 设为实际访问的 HTTP 地址，例如 `http://服务器IP:7777`。如需直接访问 Halo 后台，可另设 `HALO_HOST=0.0.0.0`，并将 `HALO_EXTERNAL_URL` 设为后台实际地址，例如 `http://服务器IP:7776`。使用宿主机反向代理时，可以让两个服务继续绑定 `127.0.0.1`。

@@ -19,3 +19,6 @@ ENV NODE_ENV=production \
 USER node
 EXPOSE 8080
 CMD ["node", "server/index.mjs", "--halo"]
+
+ARG BLOG_SOURCE_HASH
+LABEL cn.isaacyn.blog.source-hash=$BLOG_SOURCE_HASH

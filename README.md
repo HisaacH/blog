@@ -10,9 +10,8 @@ bannerBrand:
   bgImage: 'https://oss.isaacyn.cn/blog/sinan-anime-coast.png'
   animateBackground: true
   footer: 123
-  title: 打东边来了个胖嘟嘟右卫门
-  description: 躺在桌子上的Isaac牌橡皮
-  tagline: 记录一些生活的日常，喜欢的不喜欢的，通通记下来。
+  title: 打东边来了个Isaac
+  description: 躺在桌子上的橡皮
   # socialLinks:
   #   - { icon: 'LogoGithub', link: 'https://hisaach.github.io/blog/' }
 # blog:
