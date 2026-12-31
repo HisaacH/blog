@@ -1,3 +1,4 @@
+
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { convertToPinyin, removeEmptyString } from '@vuepress-reco/shared';
@@ -28,12 +29,18 @@ function published(item) {
 
 async function markdownFiles(root, current = root) {
   const files = [];
+
   for (const entry of await readdir(current, { withFileTypes: true })) {
     if (entry.name.startsWith('.')) continue;
+
     const path = join(current, entry.name);
+
     if (entry.isDirectory()) files.push(...await markdownFiles(root, path));
-    if (entry.isFile() && entry.name.endsWith('.md')) files.push(relative(root, path).split(sep).join('/'));
+    if (entry.isFile() && entry.name.endsWith('.md')) {
+      files.push(relative(root, path).split(sep).join('/'));
+    }
   }
+
   return files;
 }
 
@@ -60,10 +67,13 @@ function safeHaloHtml(content, upstream, publicOrigin) {
 
 function coverUrl(cover, upstream, publicOrigin) {
   if (typeof cover !== 'string' || !cover.trim()) return null;
+
   try {
     const url = new URL(cover, upstream);
+
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;
     if (url.origin === upstream) return publicOrigin + url.pathname + url.search + url.hash;
+
     return url.href;
   } catch {
     return null;
@@ -72,10 +82,16 @@ function coverUrl(cover, upstream, publicOrigin) {
 
 function makePage(post, original, upstream, publicOrigin) {
   const { raw, content } = post.content || {};
+
   if (typeof content !== 'string') throw new Error('Halo 没有返回已发布正文。');
-  const markdown = typeof raw === 'string' && !/^(?:\s*<!--.*?-->)*\s*<(?:p|h[1-6]|div|section|ul|ol|table|blockquote|pre)[\s>]/is.test(raw);
+
+  const markdown = typeof raw === 'string'
+    && !/^(?:\s*<!--.*?-->)*\s*<(?:p|h[1-6]|div|section|ul|ol|table|blockquote|pre)[\s>]/is.test(raw);
+
   const useOriginal = original && raw === original.initial.content.raw;
+
   let body;
+
   if (useOriginal) {
     body = original.body;
   } else if (markdown) {
@@ -90,25 +106,32 @@ function makePage(post, original, upstream, publicOrigin) {
     ...original?.metadata,
     title: post.spec.title,
   };
+
   const excerpt = post.status.excerpt?.trim();
   if (excerpt) frontmatter.haloExcerpt = excerpt;
+
   if (!useOriginal) {
     const updated = Date.parse(post.status.lastModifyTime || post.spec.publishTime);
     if (Number.isFinite(updated)) frontmatter.haloUpdatedTime = updated;
   }
+
   if (post.spec.publishTime && Number.isFinite(Date.parse(post.spec.publishTime))
       && String(frontmatter.date ?? '').replaceAll('/', '-') !== dayInChina(post.spec.publishTime)) {
     frontmatter.date = post.spec.publishTime;
   }
+
   for (const field of ['tags', 'categories']) {
     const values = labels(post[field]);
     if (values.length || frontmatter[field]) frontmatter[field] = values;
   }
+
   const cover = coverUrl(post.spec.cover, upstream, publicOrigin);
+
   if (cover) {
     frontmatter.haloCover = cover;
     body = `![文章封面](<${cover}>)\n\n${body.trimStart()}`;
   }
+
   return '---\n' + stringify(frontmatter) + '---\n' + body.replace(/^\r?\n/, '');
 }
 
@@ -116,7 +139,10 @@ function recordFor(post, originals) {
   const original = originals.get(post.metadata.annotations?.[sourceAnnotation]);
   const slug = slugFor(String(post.spec.slug || post.metadata.name));
   const source = original ? original.initial.source : 'blogs/halo/' + slug + '.md';
-  const url = original ? oldPosts[source]?.[1] || '/' + source.replace(/\.md$/, '.html') : '/blogs/halo/' + slug + '.html';
+  const url = original
+    ? oldPosts[source]?.[1] || '/' + source.replace(/\.md$/, '.html')
+    : '/blogs/halo/' + slug + '.html';
+
   return {
     name: post.metadata.name,
     revision: post.spec.releaseSnapshot,
@@ -135,10 +161,14 @@ function recordFor(post, originals) {
 
 function addRedirect(redirects, alias, target, upstream, publicOrigin = upstream) {
   if (!alias) return;
+
   const url = new URL(alias, upstream);
   if (url.origin !== upstream && url.origin !== publicOrigin) return;
+
   const key = decodeURIComponent(url.pathname);
-  if (key !== target && key.startsWith('/') && !key.startsWith('//')) redirects.set(key, target);
+  if (key !== target && key.startsWith('/') && !key.startsWith('//')) {
+    redirects.set(key, target);
+  }
 }
 
 export async function openHaloBlog(root, { upstream, publicOrigin, refreshMs = 15_000 }) {
@@ -153,19 +183,24 @@ export async function openHaloBlog(root, { upstream, publicOrigin, refreshMs = 1
 
   const originals = new Map();
   const template = await prepareContent();
+
   for (const initial of template.records) {
     if (initial.type !== 'post') continue;
+
     const text = await readFile(join(root, initial.source), 'utf8');
     originals.set(initial.source, { initial, ...readFrontMatter(text) });
   }
+
   async function request(path, { allowMissing = false } = {}) {
     const response = await fetch(upstream + publicApi + path, {
       headers: { Accept: 'application/json' },
       redirect: 'error',
       signal: AbortSignal.timeout(10_000),
     });
+
     if (allowMissing && response.status === 404) return null;
     if (!response.ok) throw new Error('Halo ' + path + ' 返回 HTTP ' + response.status);
+
     return response.json();
   }
 
@@ -173,84 +208,128 @@ export async function openHaloBlog(root, { upstream, publicOrigin, refreshMs = 1
     const posts = [];
     let result;
     let page = 1;
+
     do {
       result = await request('/posts?page=' + page + '&size=' + pageSize);
+
       if (!Array.isArray(result.items)) throw new Error('Halo 文章列表格式无效。');
+
       posts.push(...result.items.filter(published));
       page += 1;
     } while (result.hasNext);
+
     return posts;
   }
 
   async function sync() {
     const pageQuery = new URLSearchParams({ fieldSelector: 'spec.slug=' + announcementSlug });
+
     const [posts, about, pages] = await Promise.all([
-      publishedPosts(), request('/singlepages/' + aboutName, { allowMissing: true }),
+      publishedPosts(),
+      request('/singlepages/' + aboutName, { allowMissing: true }),
       request('/singlepages?' + pageQuery, { allowMissing: true }),
     ]);
-    if (pages && !Array.isArray(pages.items)) throw new Error('Halo 独立页面列表格式无效。');
-    const announcement = pages?.items.find((page) => page.spec?.slug === announcementSlug && published(page));
-    const records = posts.map((post) => recordFor(post, originals)).sort((a, b) => a.source.localeCompare(b.source));
+
+    if (pages && !Array.isArray(pages.items)) {
+      throw new Error('Halo 独立页面列表格式无效。');
+    }
+
+    const announcement = pages?.items.find((page) =>
+      page.spec?.slug === announcementSlug && published(page));
+
+    const records = posts
+      .map((post) => recordFor(post, originals))
+      .sort((a, b) => a.source.localeCompare(b.source));
+
     if (about && published(about)) {
       records.push({
-        ...recordFor(about, originals), detail: about, source: 'views/other/about.md', url: '/views/other/about.html',
+        ...recordFor(about, originals),
+        detail: about,
+        source: 'views/other/about.md',
+        url: '/views/other/about.html',
       });
     }
+
     const nextSignature = JSON.stringify([
       records.map(({ fingerprint }) => fingerprint),
       announcement && [announcement.metadata.name, announcement.spec.title, announcement.spec.releaseSnapshot],
     ]);
+
     if (nextSignature === signature || closed) return;
+
     if (new Set(records.map(({ source }) => source)).size !== records.length) {
       throw new Error('Halo 有多篇文章映射到同一个 VuePress 文件。');
     }
 
     let bulletin = null;
+
     if (announcement) {
       const page = await request('/singlepages/' + encodeURIComponent(announcement.metadata.name));
+
       if (!published(page) || page.spec.slug !== announcementSlug
         || page.spec.releaseSnapshot !== announcement.spec.releaseSnapshot) {
         throw new Error('Halo 公告正在更新，下次同步将重试。');
       }
-      if (typeof page.content?.content !== 'string') throw new Error('Halo 没有返回已发布公告正文。');
+
+      if (typeof page.content?.content !== 'string') {
+        throw new Error('Halo 没有返回已发布公告正文。');
+      }
+
       const html = safeHaloHtml(page.content.content, upstream, publicOrigin).trim();
-      if (html) bulletin = {
-        title: page.spec.title,
-        html,
-        revision: JSON.stringify([page.metadata.name, page.spec.releaseSnapshot, page.spec.title]),
-      };
+
+      if (html) {
+        bulletin = {
+          title: page.spec.title,
+          html,
+          revision: JSON.stringify([page.metadata.name, page.spec.releaseSnapshot, page.spec.title]),
+        };
+      }
     }
 
     const next = new Map();
+
     for (let index = 0; index < records.length; index += 12) {
       await Promise.all(records.slice(index, index + 12).map(async (record) => {
         const cached = snapshot.get(record.name);
+
         if (cached?.fingerprint === record.fingerprint) {
           next.set(record.name, cached);
           return;
         }
+
         const detail = record.detail || await request('/posts/' + encodeURIComponent(record.name));
+
         if (!published(detail) || detail.spec.releaseSnapshot !== record.revision) {
           throw new Error('Halo 文章正在发布，下次同步将重试。');
         }
+
         const content = makePage(detail, record.original, upstream, publicOrigin);
         next.set(record.name, { ...record, content });
       }));
     }
+
     const redirects = new Map([
       ['/categories/other/1.html', '/categories/'],
       ['/tags/1/', '/tags/'],
     ]);
+
     for (const record of next.values()) {
       addRedirect(redirects, record.post.status.permalink, record.url, upstream, publicOrigin);
+
       const sourceAlias = '/' + record.source.replace(/\.md$/, '.html');
+
       addRedirect(redirects, sourceAlias.replace(/\/README\.html$/, '/index.html'), record.url, upstream);
       addRedirect(redirects, sourceAlias.replace(/\.html$/, ''), record.url, upstream);
-      if (record.url.endsWith('/')) addRedirect(redirects, record.url.slice(0, -1), record.url, upstream);
+
+      if (record.url.endsWith('/')) {
+        addRedirect(redirects, record.url.slice(0, -1), record.url, upstream);
+      }
+
       for (const group of ['categories', 'tags']) {
         for (const item of record.post[group] || []) {
           const key = convertToPinyin(removeEmptyString(item.spec.displayName));
           const target = `/${group}/${encodeURIComponent(key)}/1.html`;
+
           addRedirect(redirects, item.status?.permalink, target, upstream, publicOrigin);
         }
       }
@@ -260,44 +339,64 @@ export async function openHaloBlog(root, { upstream, publicOrigin, refreshMs = 1
       halo: true,
       async prepare(work) {
         await writeFile(join(work, '.vuepress', 'announcement.json'), JSON.stringify(bulletin));
+
         const desired = new Set([...next.values()].map(({ source }) => source));
-        const paths = (await markdownFiles(join(work, 'blogs'))).map((path) => 'blogs/' + path);
-        await Promise.all(paths.filter((path) => !desired.has(path)).map((path) => rm(join(work, path))));
+        const paths = (await markdownFiles(join(work, 'blogs')))
+          .map((path) => 'blogs/' + path);
+
+        await Promise.all(
+          paths.filter((path) => !desired.has(path)).map((path) => rm(join(work, path))),
+        );
+
         for (const { source, content } of next.values()) {
           await mkdir(dirname(join(work, source)), { recursive: true });
           await writeFile(join(work, source), content);
         }
       },
     });
+
     if (closed) {
       await discardBuild(candidate);
       return;
     }
+
     const expired = previous;
     previous = current;
     current = candidate;
     publicRedirects = redirects;
     snapshot = next;
     signature = nextSignature;
+
     await discardBuild(expired);
+
     console.log(`VuePress 已同步 Halo 的 ${posts.length} 篇已发布文章。`);
   }
 
   await sync();
+
   function schedule() {
     if (closed) return;
+
     timer = setTimeout(() => {
       running = sync().catch((error) => {
-        console.error('Halo 同步暂未完成，继续使用上次构建。', error.message);
+        // 修改：输出完整 Halo 同步错误堆栈
+        console.error('Halo 同步暂未完成，继续使用上次构建。');
+        console.error(error.stack || error);
       }).finally(schedule);
     }, refreshMs);
+
     timer.unref();
   }
+
   schedule();
 
   return {
-    get directory() { return current.dist; },
-    get previousDirectory() { return previous?.dist; },
+    get directory() {
+      return current.dist;
+    },
+    get previousDirectory() {
+      return previous?.dist;
+    },
     redirect: (path) => publicRedirects.get(path),
     async close() {
       closed = true;

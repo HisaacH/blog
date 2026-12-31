@@ -32,6 +32,7 @@ function settings(halo) {
   const trustedProxy = process.env.BLOG_TRUSTED_PROXY;
   const secure = origin.protocol === 'https:';
   const loopback = ['127.0.0.1', 'localhost', '::1', '[::1]'];
+
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('BLOG_PORT 无效。');
   if (origin.pathname !== '/' || origin.search || origin.hash || origin.username || origin.password) {
     throw new Error('BLOG_ORIGIN 只能包含协议、域名和可选端口。');
@@ -43,18 +44,22 @@ function settings(halo) {
     throw new Error('本机预览可用 HTTP，线上部署请设置 HTTPS 的 BLOG_ORIGIN。');
   }
   if (trustedProxy && !isIP(trustedProxy)) throw new Error('BLOG_TRUSTED_PROXY 必须是代理的 IP 地址。');
+
   if (halo) {
     const upstream = haloOrigin(process.env.HALO_URL || 'http://127.0.0.1:8090');
     const publicOrigin = haloOrigin(process.env.HALO_PUBLIC_URL || process.env.HALO_EXTERNAL_URL || upstream);
     const refreshMs = Number(process.env.HALO_SYNC_INTERVAL_MS || '15000');
+
     if (!Number.isInteger(refreshMs) || refreshMs < 1000 || refreshMs > 3_600_000) {
       throw new Error('HALO_SYNC_INTERVAL_MS 必须介于 1000 和 3600000 毫秒。');
     }
     return { port, host, origin: origin.origin, halo: { upstream, publicOrigin, refreshMs } };
   }
+
   if (!username || !password || password.length < 16 || Buffer.byteLength(password) > 512) {
     throw new Error('请设置 BLOG_ADMIN_USERNAME 和至少 16 个字符的 BLOG_ADMIN_PASSWORD。');
   }
+
   return { port, host, origin: origin.origin, secure, username, password, trustedProxy };
 }
 
@@ -67,8 +72,10 @@ async function readJson(request, limit = 2 * 1024 * 1024) {
   if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
     throw new HttpError(415, '请发送 JSON 数据。');
   }
+
   const chunks = [];
   let size = 0;
+
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
     if (size > limit) {
@@ -77,6 +84,7 @@ async function readJson(request, limit = 2 * 1024 * 1024) {
     }
     chunks.push(chunk);
   }
+
   try {
     const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error();
@@ -91,22 +99,27 @@ async function sendFile(request, response, directory, filename, status = 200) {
     if (['ENOENT', 'ENOTDIR', 'ENAMETOOLONG'].includes(error.code)) return null;
     throw error;
   });
+
   if (!file) return false;
+
   const info = await file.stat();
   if (!info.isFile()) {
     await file.close();
     return false;
   }
+
   response.writeHead(status, {
     'Content-Type': types[extname(filename).toLowerCase()] || 'application/octet-stream',
     'Content-Length': info.size,
   });
+
   if (request.method === 'HEAD') {
     await file.close();
     response.end();
   } else {
     await pipeline(file.createReadStream(), response);
   }
+
   return true;
 }
 
@@ -117,19 +130,26 @@ function readPath(url) {
   } catch {
     throw new HttpError(400, '无效的请求路径。');
   }
+
   if (/[\\\p{Cc}]/u.test(path) || path.split('/').slice(1).some((part) => part.startsWith('.'))) {
     throw new HttpError(404, '页面不存在。');
   }
+
   return path;
 }
 
 async function start() {
   const config = settings(process.argv.includes('--halo'));
   const auth = config.halo ? null : await createAuth(config);
+
   delete process.env.BLOG_ADMIN_PASSWORD;
   delete config.password;
+
   console.log('正在构建博客...');
-  const blog = config.halo ? await openHaloBlog(root, config.halo) : await openBlog(root);
+
+  const blog = config.halo
+    ? await openHaloBlog(root, config.halo)
+    : await openBlog(root);
 
   async function admin(request, response, url, path) {
     response.setHeader('Cache-Control', 'no-store');
@@ -140,7 +160,9 @@ async function start() {
       "img-src 'self' https:", "connect-src 'self'", "form-action 'self'",
       "base-uri 'none'", "frame-ancestors 'none'",
     ].join('; '));
+
     const { method } = request;
+
     if (method === 'GET' || method === 'HEAD') {
       if (path === '/admin') {
         response.writeHead(308, { Location: '/admin/' }).end();
@@ -148,20 +170,26 @@ async function start() {
       }
       if (Object.hasOwn(adminFiles, path) && await sendFile(request, response, adminDirectory, adminFiles[path])) return;
     }
+
     if (!path.startsWith('/admin/api/')) throw new HttpError(404, '页面不存在。');
+
     if (method === 'POST' && request.headers.origin !== config.origin) {
       throw new HttpError(403, '请通过配置的站点地址操作。');
     }
+
     if (method === 'GET' && path === '/admin/api/session') {
       json(response, 200, { authenticated: auth.active(request) });
       return;
     }
+
     if (method === 'POST' && path === '/admin/api/login') {
       await auth.login(request, response, await readJson(request, 8 * 1024));
       json(response, 200, { authenticated: true });
       return;
     }
+
     if (!auth.active(request)) throw new HttpError(401, '请登录管理员账户。');
+
     if (method === 'POST' && path === '/admin/api/logout') {
       auth.logout(request, response);
       json(response, 200, { authenticated: false });
@@ -184,8 +212,10 @@ async function start() {
 
   async function handle(request, response) {
     response.setHeader('X-Content-Type-Options', 'nosniff');
+
     const url = new URL(request.url, config.origin);
     const path = readPath(url);
+
     if (path === '/admin' || path.startsWith('/admin/')) {
       if (config.halo) {
         if ((path === '/admin' || path === '/admin/') && ['GET', 'HEAD'].includes(request.method)) {
@@ -197,20 +227,29 @@ async function start() {
       await admin(request, response, url, path);
       return;
     }
+
     if (!['GET', 'HEAD'].includes(request.method)) throw new HttpError(405, '此页面仅供浏览。');
+
     response.setHeader('Cache-Control', 'no-cache');
+
     const redirect = blog.redirect?.(path);
     if (redirect) {
       response.writeHead(302, { Location: redirect + url.search }).end();
       return;
     }
+
     const file = path.slice(1);
-    const candidates = path.endsWith('/') ? [file + 'index.html'] : [file, file + '.html', file + '/index.html'];
+    const candidates = path.endsWith('/')
+      ? [file + 'index.html']
+      : [file, file + '.html', file + '/index.html'];
+
     for (const candidate of candidates) {
       if (await sendFile(request, response, blog.directory, candidate)) return;
     }
+
     if (path.startsWith('/assets/') && blog.previousDirectory
       && await sendFile(request, response, blog.previousDirectory, file)) return;
+
     if (!await sendFile(request, response, blog.directory, '404.html', 404)) {
       throw new HttpError(404, '页面不存在。');
     }
@@ -222,26 +261,35 @@ async function start() {
         response.destroy();
         return;
       }
+
       if (!(error instanceof HttpError)) console.error(error);
+
       json(response, error.status || 500, {
         error: error instanceof HttpError ? error.message : '服务器暂时无法完成操作。',
       });
     });
   });
+
   server.once('error', async (error) => {
     console.error(error);
     await blog.close();
     process.exitCode = 1;
   });
+
   server.listen(config.port, config.host, () => console.log(
-    config.halo ? `VuePress 博客 ${config.origin}/` : `博客管理后台 ${config.origin}/admin/`,
+    config.halo
+      ? `VuePress 博客 ${config.origin}/`
+      : `博客管理后台 ${config.origin}/admin/`,
   ));
+
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, () => server.close(() => blog.close()));
   }
 }
 
+// 修改：输出完整错误堆栈，方便定位 VuePress 构建失败原因
 start().catch((error) => {
-  console.error(error.message);
+  console.error('博客构建或启动失败：');
+  console.error(error.stack || error);
   process.exitCode = 1;
 });
