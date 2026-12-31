@@ -53,11 +53,15 @@ HALO_URL=http://127.0.0.1:7776 node --env-file=halo/.env halo/migrate.mjs --conf
 
 首页动漫背景和默认文章封面从七牛直接加载，分别使用 `https://oss.isaacyn.cn/blog/sinan-anime-coast.png` 和 `https://oss.isaacyn.cn/blog/bg2.png`。如需换地址，可以在 `halo/.env` 设置 `BLOG_HERO_URL` 和 `BLOG_DEFAULT_COVER_URL`。首页动画按默认背景的构图运行，替换背景时可在 `README.md` 把 `animateBackground` 设为 `false`。已经单独设置过封面的文章仍使用自己选中的图片，若旧封面还在 Halo 本地存储，可把该文章的封面换成七牛附件后重新发布。
 
+博客可选用小米 MiSans 字体。将官方 WOFF2 字体上传到七牛空间 `risaac-blog` 的 `blog/` 目录，在 `halo/.env` 将 `BLOG_FONT_URL` 设为文件的公开 HTTPS 地址，再重新构建博客服务。字体响应须允许博客域名跨域读取。地址留空时，浏览器使用设备上的字体。
+
 ## 使用原版 VuePress 前台
 
 在 Halo 中编辑并发布文章后，前台默认每 15 秒检查一次已发布内容。检测到正文、标题、标签、分类、发布状态或链接变更时，服务在临时目录构建站点。完成后自动切换到新页面。同步或构建失败时，已生成的页面会继续提供访问，服务会在下一轮重试。
 
 每次完整构建默认最多运行 5 分钟，Vite 编译和 VuePress 页面渲染共用这一上限。服务器构建较慢时，可以在 `halo/.env` 设置 `BLOG_BUILD_TIMEOUT_MS`，单位为毫秒。构建阶段和失败原因会出现在 `docker compose logs blog` 中。
+
+Compose 默认把博客容器限制为一个 CPU 核心的算力，可用 `BLOG_CPUS` 调整。初次构建完成前博客返回 503。同步或构建连续失败时，前台会逐步拉长重试间隔，避免反复构建占用资源。
 
 原首页、Reco 主题、字体和导航来自项目现有的 VuePress 配置。原文章沿用原路径。新文章位于 `/blogs/halo/`，Halo 草稿和私有文章不会进入公开站点。普通 Markdown 由 VuePress 渲染，Halo 富文本文章沿用已发布的 HTML 正文。图片附件从 Halo 的公开地址加载。
 

@@ -177,6 +177,7 @@ export async function openHaloBlog(root, { upstream, publicOrigin, refreshMs = 1
   let timer;
   let running;
   let closed = false;
+  let failures = 0;
   let signature;
   let snapshot = new Map();
   let publicRedirects = new Map();
@@ -372,27 +373,28 @@ export async function openHaloBlog(root, { upstream, publicOrigin, refreshMs = 1
     console.log(`VuePress 已同步 Halo 的 ${posts.length} 篇已发布文章。`);
   }
 
-  await sync();
-
-  function schedule() {
+  async function refresh() {
+    let nextDelay = refreshMs;
+    try {
+      await sync();
+      failures = 0;
+    } catch (error) {
+      failures += 1;
+      nextDelay = Math.max(refreshMs, Math.min(300_000, 30_000 * 2 ** (failures - 1)));
+      const state = current ? '继续使用上次构建' : '等待首次构建';
+      console.error(`Halo 同步暂未完成，${state}。${nextDelay / 1000} 秒后重试。`, error);
+    }
     if (closed) return;
 
-    timer = setTimeout(() => {
-      running = sync().catch((error) => {
-        // 修改：输出完整 Halo 同步错误堆栈
-        console.error('Halo 同步暂未完成，继续使用上次构建。');
-        console.error(error.stack || error);
-      }).finally(schedule);
-    }, refreshMs);
-
+    timer = setTimeout(() => { running = refresh(); }, nextDelay);
     timer.unref();
   }
 
-  schedule();
+  running = refresh();
 
   return {
     get directory() {
-      return current.dist;
+      return current?.dist;
     },
     get previousDirectory() {
       return previous?.dist;

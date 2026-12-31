@@ -14,15 +14,17 @@ const taxonomyGroups = [
 const taxonomyMenus = taxonomyGroups.map(({ text }) => ({ text, children: [] as { text: string; link: string }[] }));
 const blogAnnouncement: { title?: string; html?: string; revision?: string } = {};
 
-function publicImageUrl(key: 'BLOG_HERO_URL' | 'BLOG_DEFAULT_COVER_URL') {
+function publicAssetUrl(key: 'BLOG_HERO_URL' | 'BLOG_DEFAULT_COVER_URL' | 'BLOG_FONT_URL') {
   const value = process.env[key]?.trim();
   if (!value) return undefined;
   const url = new URL(value);
   if (url.protocol !== 'https:' || url.username || url.password) {
-    throw new Error(`${key} 必须是可公开访问的 HTTPS 图片地址。`);
+    throw new Error(`${key} 必须是可公开访问的 HTTPS 资源地址。`);
   }
   return url.href;
 }
+
+const blogFontUrl = publicAssetUrl('BLOG_FONT_URL');
 
 function taxonomyLinks(pages: Page[], key: 'categories' | 'tags', title: string) {
   const terms = new Map<string, string>();
@@ -44,6 +46,12 @@ function taxonomyLinks(pages: Page[], key: 'categories' | 'tags', title: string)
 export default defineUserConfig({
   title: "司南指北",
   description: "塔嘛腰里别着个癞蛤蟆",
+  head: blogFontUrl ? [['style', {}, `@font-face {
+    font-family: "Blog MiSans";
+    src: url(${JSON.stringify(blogFontUrl)});
+    font-weight: 600;
+    font-display: swap;
+  }`]] : [],
   bundler: viteBundler(),
   port: 8080,
   // bundler: webpackBundler(),
@@ -127,8 +135,8 @@ export default defineUserConfig({
       },
     ],
     blogAnnouncement,
-    blogHeroImage: publicImageUrl('BLOG_HERO_URL'),
-    blogDefaultCover: publicImageUrl('BLOG_DEFAULT_COVER_URL') || 'https://oss.isaacyn.cn/blog/bg2.png',
+    blogHeroImage: publicAssetUrl('BLOG_HERO_URL'),
+    blogDefaultCover: publicAssetUrl('BLOG_DEFAULT_COVER_URL') || 'https://oss.isaacyn.cn/blog/bg2.png',
     // commentConfig: {
     //   type: 'valine',
     //   // options 与 1.x 的 valineConfig 配置一致

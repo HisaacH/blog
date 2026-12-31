@@ -6,6 +6,7 @@ services:
       context: ..
     init: true
     restart: unless-stopped
+    cpus: "${BLOG_CPUS:-1.0}"
     depends_on:
       halo:
         condition: service_healthy
@@ -15,6 +16,7 @@ services:
       BLOG_ORIGIN: "${BLOG_ORIGIN:-http://127.0.0.1:${BLOG_PORT:-7777}}"
       BLOG_HERO_URL: "${BLOG_HERO_URL:-}"
       BLOG_DEFAULT_COVER_URL: "${BLOG_DEFAULT_COVER_URL:-}"
+      BLOG_FONT_URL: "${BLOG_FONT_URL:-}"
       HALO_URL: http://halo:8090
       HALO_PUBLIC_URL: "${HALO_EXTERNAL_URL:-http://127.0.0.1:${HALO_PORT:-7776}}"
       HALO_SYNC_INTERVAL_MS: "${HALO_SYNC_INTERVAL_MS:-15000}"

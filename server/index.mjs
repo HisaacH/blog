@@ -251,19 +251,26 @@ async function start() {
       return;
     }
 
+    const directory = blog.directory;
+    if (!directory) {
+      response.setHeader('Cache-Control', 'no-store');
+      response.setHeader('Retry-After', '30');
+      throw new HttpError(503, '博客正在生成，请稍后刷新。');
+    }
+
     const file = path.slice(1);
     const candidates = path.endsWith('/')
       ? [file + 'index.html']
       : [file, file + '.html', file + '/index.html'];
 
     for (const candidate of candidates) {
-      if (await sendFile(request, response, blog.directory, candidate)) return;
+      if (await sendFile(request, response, directory, candidate)) return;
     }
 
     if (path.startsWith('/assets/') && blog.previousDirectory
       && await sendFile(request, response, blog.previousDirectory, file)) return;
 
-    if (!await sendFile(request, response, blog.directory, '404.html', 404)) {
+    if (!await sendFile(request, response, directory, '404.html', 404)) {
       throw new HttpError(404, '页面不存在。');
     }
   }
