@@ -48,6 +48,7 @@ export async function buildVuePress(root, { prepare, halo = false } = {}) {
         BLOG_HERO_URL: process.env.BLOG_HERO_URL || '',
         BLOG_DEFAULT_COVER_URL: process.env.BLOG_DEFAULT_COVER_URL || '',
         BLOG_FONT_URL: process.env.BLOG_FONT_URL || '',
+        BLOG_BRAND_ASSET_BASE_URL: process.env.BLOG_BRAND_ASSET_BASE_URL || '',
         ...(halo && { BLOG_BUILD_FROM_HALO: '1' }),
         ...(gitDir && { GIT_DIR: gitDir, GIT_WORK_TREE: work }),
       },

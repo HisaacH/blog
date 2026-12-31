@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { createPage, defineUserConfig, type Page } from "vuepress";
+import { createPage, defineUserConfig, type HeadConfig, type Page } from "vuepress";
 import { convertToPinyin, removeEmptyString } from '@vuepress-reco/shared';
 import recoTheme from "vuepress-theme-reco";
 import { viteBundler, type ViteBundlerOptions } from '@vuepress/bundler-vite'
@@ -14,7 +14,7 @@ const taxonomyGroups = [
 const taxonomyMenus = taxonomyGroups.map(({ text }) => ({ text, children: [] as { text: string; link: string }[] }));
 const blogAnnouncement: { title?: string; html?: string; revision?: string } = {};
 
-function publicAssetUrl(key: 'BLOG_HERO_URL' | 'BLOG_DEFAULT_COVER_URL' | 'BLOG_FONT_URL') {
+function publicAssetUrl(key: 'BLOG_HERO_URL' | 'BLOG_DEFAULT_COVER_URL' | 'BLOG_FONT_URL' | 'BLOG_BRAND_ASSET_BASE_URL') {
   const value = process.env[key]?.trim();
   if (!value) return undefined;
   const url = new URL(value);
@@ -25,6 +25,20 @@ function publicAssetUrl(key: 'BLOG_HERO_URL' | 'BLOG_DEFAULT_COVER_URL' | 'BLOG_
 }
 
 const blogFontUrl = publicAssetUrl('BLOG_FONT_URL');
+const brandAssetBase = publicAssetUrl('BLOG_BRAND_ASSET_BASE_URL')?.replace(/\/$/, '');
+const head: HeadConfig[] = [];
+
+if (brandAssetBase) {
+  head.push(['link', { rel: 'icon', href: `${brandAssetBase}/favicon.ico` }]);
+}
+if (blogFontUrl) {
+  head.push(['style', {}, `@font-face {
+    font-family: "Blog MiSans";
+    src: url(${JSON.stringify(blogFontUrl)});
+    font-weight: 600;
+    font-display: swap;
+  }`]);
+}
 
 function taxonomyLinks(pages: Page[], key: 'categories' | 'tags', title: string) {
   const terms = new Map<string, string>();
@@ -46,12 +60,7 @@ function taxonomyLinks(pages: Page[], key: 'categories' | 'tags', title: string)
 export default defineUserConfig({
   title: "司南指北",
   description: "塔嘛腰里别着个癞蛤蟆",
-  head: blogFontUrl ? [['style', {}, `@font-face {
-    font-family: "Blog MiSans";
-    src: url(${JSON.stringify(blogFontUrl)});
-    font-weight: 600;
-    font-display: swap;
-  }`]] : [],
+  head,
   bundler: viteBundler(),
   port: 8080,
   // bundler: webpackBundler(),
@@ -102,9 +111,9 @@ export default defineUserConfig({
     // The helper imports VuePress client code that needs its generated route aliases.
     viteBundlerOptions: { viteOptions: { ssr: { noExternal: ["@vuepress/helper"] } } },
     style: "@vuepress-reco/style-default",
-    logo: "/ava.png",
+    logo: `${brandAssetBase || ''}/ava.png`,
     author: "isaac",
-    authorAvatar: "/avatar.jpg",
+    authorAvatar: `${brandAssetBase || ''}/avatar.jpg`,
     docsRepo: "https://github.com/vuepress-reco/vuepress-theme-reco-next",
     docsBranch: "main",
     docsDir: "example",

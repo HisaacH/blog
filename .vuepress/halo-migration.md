@@ -55,6 +55,8 @@ HALO_URL=http://127.0.0.1:7776 node --env-file=halo/.env halo/migrate.mjs --conf
 
 博客可选用小米 MiSans 字体。将官方 WOFF2 字体上传到七牛空间 `risaac-blog` 的 `blog/` 目录，在 `halo/.env` 将 `BLOG_FONT_URL` 设为文件的公开 HTTPS 地址，再重新构建博客服务。字体响应须允许博客域名跨域读取。地址留空时，浏览器使用设备上的字体。
 
+要从七牛加载站点标志、浏览器标签页图标和作者头像，将 `.vuepress/public` 中的 `ava.png`、`favicon.ico` 和 `avatar.jpg` 按原文件名上传到 `risaac-blog` 的 `blog/`，然后在 `halo/.env` 设置 `BLOG_BRAND_ASSET_BASE_URL=https://oss.isaacyn.cn/blog` 并重新构建博客。留空时使用站点内置图片。
+
 ## 使用原版 VuePress 前台
 
 在 Halo 中编辑并发布文章后，前台默认每 15 秒检查一次已发布内容。检测到正文、标题、标签、分类、发布状态或链接变更时，服务在临时目录构建站点。完成后自动切换到新页面。同步或构建失败时，已生成的页面会继续提供访问，服务会在下一轮重试。
