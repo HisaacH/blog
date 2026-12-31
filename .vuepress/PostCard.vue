@@ -15,8 +15,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { withBase } from 'vuepress/client';
 import { useComment } from '@vuepress-reco/vuepress-plugin-comments/composables';
+import { useThemeLocaleData } from '@composables/index.js';
 import PageInfo from '@components/PageInfo.vue';
 
 const props = defineProps<{
@@ -27,7 +27,8 @@ const props = defineProps<{
   };
 }>();
 
-const cover = computed(() => props.data.frontmatter?.haloCover || withBase('/bg2.png'));
+const theme = useThemeLocaleData();
+const cover = computed(() => props.data.frontmatter?.haloCover || theme.value.blogDefaultCover);
 const { solution } = useComment();
 </script>
 

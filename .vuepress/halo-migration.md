@@ -51,6 +51,8 @@ HALO_URL=http://127.0.0.1:7776 node --env-file=halo/.env halo/migrate.mjs --conf
 
 命令安装并启用 S3 插件，验证七牛存储策略，再将其设为管理端和个人中心的默认附件策略。也可以在 Halo 的「附件 → 存储策略」手动配置同一个策略，选择 HTTPS 和 Path Style，填入七牛控制台显示的 S3 Endpoint、Region 和桶名，上传目录填写 `blog`，绑定域名填写 `oss.isaacyn.cn`，然后在「设置 → 附件配置」选为默认策略。 [Halo 附件设置](https://docs.halo.run/guide/use/settings#%E9%99%84%E4%BB%B6%E8%AE%BE%E7%BD%AE)
 
+首页动漫背景和默认文章封面从七牛直接加载，分别使用 `https://oss.isaacyn.cn/blog/sinan-anime-coast.png` 和 `https://oss.isaacyn.cn/blog/bg2.png`。如需换地址，可以在 `halo/.env` 设置 `BLOG_HERO_URL` 和 `BLOG_DEFAULT_COVER_URL`。首页动画按默认背景的构图运行，替换背景时可在 `README.md` 把 `animateBackground` 设为 `false`。已经单独设置过封面的文章仍使用自己选中的图片，若旧封面还在 Halo 本地存储，可把该文章的封面换成七牛附件后重新发布。
+
 ## 使用原版 VuePress 前台
 
 在 Halo 中编辑并发布文章后，前台默认每 15 秒检查一次已发布内容。检测到正文、标题、标签、分类、发布状态或链接变更时，服务在临时目录构建站点。完成后自动切换到新页面。同步或构建失败时，已生成的页面会继续提供访问，服务会在下一轮重试。

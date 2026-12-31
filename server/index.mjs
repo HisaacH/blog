@@ -21,6 +21,10 @@ const types = {
   '.txt': 'text/plain; charset=utf-8',
 };
 const adminFiles = { '/admin/': 'index.html', '/admin/admin.css': 'admin.css', '/admin/admin.js': 'admin.js' };
+const legacyImages = new Map([
+  ['/sinan-anime-coast.png', 'https://oss.isaacyn.cn/blog/sinan-anime-coast.png'],
+  ['/bg2.png', 'https://oss.isaacyn.cn/blog/bg2.png'],
+]);
 const preview = new MarkdownIt({ html: false, linkify: true });
 
 function settings(halo) {
@@ -232,7 +236,7 @@ async function start() {
 
     response.setHeader('Cache-Control', 'no-cache');
 
-    const redirect = blog.redirect?.(path);
+    const redirect = blog.redirect?.(path) ?? legacyImages.get(path);
     if (redirect) {
       response.writeHead(302, { Location: redirect + url.search }).end();
       return;

@@ -81,7 +81,7 @@ async function configure(api, description) {
     await api('PUT', configMaps + '/system', { ...system, data: { ...system.data, basic: newBasic } });
   }
   if (setting.metadata.annotations?.['sinan.blog/theme-configured'] !== 'true') {
-    const cover = await articleAsset('sinan-cover.png', 'image/png', 'bg2.png');
+    const cover = 'https://oss.isaacyn.cn/blog/bg2.png';
     const basics = JSON.parse(setting.data?.basics || '{}');
     const top = JSON.parse(setting.data?.top || '{}');
     const layout = JSON.parse(setting.data?.layout || '{}');

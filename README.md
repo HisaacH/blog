@@ -7,7 +7,8 @@ modules:
   - Footer
 
 bannerBrand:
-  bgImage: '/sinan-anime-coast.png'
+  bgImage: 'https://oss.isaacyn.cn/blog/sinan-anime-coast.png'
+  animateBackground: true
   footer: 123
   title: 打东边来了个癞蛤蟆
   description: 我是一个躺在桌子上的橡皮

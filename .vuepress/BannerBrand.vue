@@ -1,6 +1,6 @@
 <template>
   <section class="banner-brand__wrapper" :style="{ ...bgImageStyle }">
-    <HeroMotion v-if="frontmatter.bannerBrand?.bgImage === '/sinan-anime-coast.png'" :src="withBase(frontmatter.bannerBrand.bgImage)" />
+    <HeroMotion v-if="backgroundUrl && frontmatter.bannerBrand?.animateBackground" :src="backgroundUrl" />
     <div class="banner-brand__content">
       <h1 class="title" v-if="frontmatter?.bannerBrand?.title">{{ frontmatter?.bannerBrand?.title }}</h1>
 
@@ -38,11 +38,19 @@ import { usePageFrontmatter, withBase } from 'vuepress/client'
 
 import HeroMotion from './HeroMotion.vue'
 
+import { useThemeLocaleData } from '@composables/index.js'
 import { createOneColor } from '@utils/index.js'
 
 import type { RecoThemeHomePageFrontmatter } from "@types/index";
 
-const frontmatter = usePageFrontmatter<RecoThemeHomePageFrontmatter>()
+type HomeFrontmatter = RecoThemeHomePageFrontmatter & { bannerBrand?: { animateBackground?: boolean } }
+
+const frontmatter = usePageFrontmatter<HomeFrontmatter>()
+const theme = useThemeLocaleData()
+const backgroundUrl = computed(() => {
+  const image = theme.value.blogHeroImage || frontmatter.value?.bannerBrand?.bgImage
+  return typeof image === 'string' ? withBase(image) : undefined
+})
 
 const buttons = computed(() => {
   return frontmatter.value?.bannerBrand?.buttons || []
@@ -55,11 +63,11 @@ const socialLinks = computed(() =>
   }))
 
 const bgImageStyle = computed(() => {
-  const { bgImageStyle, bgImage } = frontmatter.value?.bannerBrand || {}
+  const { bgImageStyle } = frontmatter.value?.bannerBrand || {}
 
-  const initBgImageStyle = bgImage ? {
+  const initBgImageStyle = backgroundUrl.value ? {
     overflow: 'hidden',
-    background: `url(${withBase(bgImage)}) center/cover no-repeat`
+    background: `url(${JSON.stringify(backgroundUrl.value)}) center/cover no-repeat`
   } : {}
 
   return bgImageStyle ? { ...initBgImageStyle, ...bgImageStyle } : initBgImageStyle

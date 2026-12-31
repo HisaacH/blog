@@ -14,6 +14,16 @@ const taxonomyGroups = [
 const taxonomyMenus = taxonomyGroups.map(({ text }) => ({ text, children: [] as { text: string; link: string }[] }));
 const blogAnnouncement: { title?: string; html?: string; revision?: string } = {};
 
+function publicImageUrl(key: 'BLOG_HERO_URL' | 'BLOG_DEFAULT_COVER_URL') {
+  const value = process.env[key]?.trim();
+  if (!value) return undefined;
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.username || url.password) {
+    throw new Error(`${key} 必须是可公开访问的 HTTPS 图片地址。`);
+  }
+  return url.href;
+}
+
 function taxonomyLinks(pages: Page[], key: 'categories' | 'tags', title: string) {
   const terms = new Map<string, string>();
   for (const page of pages) {
@@ -117,6 +127,8 @@ export default defineUserConfig({
       },
     ],
     blogAnnouncement,
+    blogHeroImage: publicImageUrl('BLOG_HERO_URL'),
+    blogDefaultCover: publicImageUrl('BLOG_DEFAULT_COVER_URL') || 'https://oss.isaacyn.cn/blog/bg2.png',
     // commentConfig: {
     //   type: 'valine',
     //   // options 与 1.x 的 valineConfig 配置一致
